@@ -1,0 +1,17 @@
+[project]
+name = "esquema-db"
+version = "0.1.0"
+description = "Migraciones de base de datos versionadas, compartidas entre el nodo cloud (Supabase) y el nodo local de la tienda."
+requires-python = ">=3.11"
+dependencies = [
+    "alembic>=1.13",
+    "psycopg[binary]>=3.1",
+    "sqlalchemy>=2.0",
+]
+
+[tool.setuptools]
+packages = []
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"

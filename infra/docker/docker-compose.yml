@@ -1,0 +1,29 @@
+services:
+  postgres-local:
+    image: postgres:16-alpine
+    container_name: sistema-cobro-postgres-local
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-sistema_cobro}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    # wal_level=logical se deja configurado desde ahora porque el nodo local
+    # necesita replicación lógica para el motor de sincronización (PowerSync)
+    # que se conecta en la Fase 3.
+    command: >
+      postgres
+      -c wal_level=logical
+      -c max_replication_slots=10
+      -c max_wal_senders=10
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:
