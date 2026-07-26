@@ -4,13 +4,16 @@ from fastapi import Depends, Header, HTTPException
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from src.config import configuracion
 from src.dominio import Origen
 from src.infraestructura.db import obtener_sesion
 
 
-def obtener_origen() -> Origen:
-    return Origen(configuracion.modo)
+def obtener_origen(x_origen: str | None = Header(default=None, alias="X-Origen")) -> Origen:
+    """El origen lo decide quién hizo la llamada, no dónde corre el backend
+    (solo hay un backend, en la nube). El conector de PowerSync manda
+    'X-Origen: local' cuando reenvía una escritura que se hizo sin conexión;
+    cualquier otra llamada (interactiva, en línea) es 'cloud' por default."""
+    return Origen.LOCAL if x_origen == "local" else Origen.CLOUD
 
 
 def obtener_usuario_actual(

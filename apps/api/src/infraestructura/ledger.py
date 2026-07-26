@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -52,6 +54,39 @@ def obtener_movimientos(sesion: Session, sku: str) -> list[MovimientoInventario]
         )
         for fila in filas
     ]
+
+
+def obtener_movimiento_por_id(sesion: Session, movimiento_id: UUID) -> MovimientoInventario | None:
+    """Para hacer idempotentes las reescrituras: el conector de PowerSync
+    puede reintentar la misma operación (con el mismo id) si se cae la
+    respuesta de un intento anterior que sí se aplicó."""
+    fila = (
+        sesion.execute(
+            text(
+                """
+                SELECT id, sku, tipo_movimiento, cantidad, "timestamp",
+                       usuario_id, origen, referencia_id
+                FROM movimientos_inventario
+                WHERE id = :id
+                """
+            ),
+            {"id": movimiento_id},
+        )
+        .mappings()
+        .first()
+    )
+    if fila is None:
+        return None
+    return MovimientoInventario(
+        id=fila["id"],
+        sku=fila["sku"],
+        tipo_movimiento=TipoMovimiento(fila["tipo_movimiento"]),
+        cantidad=fila["cantidad"],
+        timestamp=fila["timestamp"],
+        usuario_id=fila["usuario_id"],
+        origen=Origen(fila["origen"]),
+        referencia_id=fila["referencia_id"],
+    )
 
 
 def insertar_movimiento(sesion: Session, movimiento: MovimientoInventario) -> None:

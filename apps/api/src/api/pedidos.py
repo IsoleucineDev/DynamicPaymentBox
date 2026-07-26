@@ -11,6 +11,7 @@ from src.infraestructura.db import obtener_sesion
 from src.infraestructura.ledger import (
     bloquear_producto_para_escritura,
     insertar_movimiento,
+    obtener_movimiento_por_id,
     obtener_movimientos,
 )
 
@@ -24,6 +25,11 @@ def crear_pedido_endpoint(
     usuario_id=Depends(obtener_usuario_actual),
     origen: Origen = Depends(obtener_origen),
 ):
+    if payload.id:
+        existente = repo_pedidos.obtener_pedido(sesion, payload.id)
+        if existente is not None:
+            return existente
+
     bloquear_producto_para_escritura(sesion, payload.sku)
     movimiento, pedido = crear_pedido(
         sku=payload.sku,
@@ -32,6 +38,8 @@ def crear_pedido_endpoint(
         usuario_id=usuario_id,
         origen=origen,
         fecha_estimada_llegada=payload.fecha_estimada_llegada,
+        pedido_id=payload.id,
+        movimiento_id=payload.movimiento_id,
     )
     repo_pedidos.crear_pedido(sesion, pedido)
     insertar_movimiento(sesion, movimiento)
@@ -50,6 +58,9 @@ def confirmar_llegada_endpoint(
     if pedido is None:
         raise HTTPException(status_code=404, detail=f"Pedido '{pedido_id}' no encontrado.")
 
+    if payload.movimiento_id and obtener_movimiento_por_id(sesion, payload.movimiento_id) is not None:
+        return pedido
+
     bloquear_producto_para_escritura(sesion, pedido.sku)
     movimientos = obtener_movimientos(sesion, pedido.sku)
     movimiento, pedido_actualizado = confirmar_llegada_pedido(
@@ -58,6 +69,7 @@ def confirmar_llegada_endpoint(
         usuario_id=usuario_id,
         origen=origen,
         cantidad_recibida=payload.cantidad_recibida,
+        movimiento_id=payload.movimiento_id,
     )
     insertar_movimiento(sesion, movimiento)
     repo_pedidos.actualizar_estado_pedido(sesion, pedido.id, pedido_actualizado.estado)

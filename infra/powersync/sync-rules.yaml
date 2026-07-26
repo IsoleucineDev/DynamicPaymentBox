@@ -1,0 +1,67 @@
+# Sync Streams de PowerSync (el mecanismo recomendado actual, reemplaza el
+# YAML de "Sync Rules" con bucket_definitions de versiones anteriores).
+#
+# Todo se sincroniza completo a cualquier usuario autenticado por ahora — no
+# hay streams filtrados por rol todavía (ej. "la jefa ve reportes, el cajero
+# no"), porque el enforcement de roles se define junto con el módulo de
+# Roles y Permisos, no en esta fase. Cuando llegue ese módulo, los streams
+# que deban restringirse pasan a usar auth.user_id() / una tabla de roles,
+# en vez de auto_subscribe global.
+#
+# Cada columna se lista explícita (en vez de SELECT *) para no replicar
+# columnas de auditoría (creado_en, actualizado_en) que el cliente no usa, y
+# para que coincida exactamente con apps/web/src/sync/esquema.ts.
+
+config:
+  edition: 3
+
+streams:
+  # productos no tiene una columna `id` propia en Postgres (su PK es `sku`),
+  # pero PowerSync exige que cada fila tenga un `id` de tipo texto — se manda
+  # `sku` también como `id` acá, no se toca el esquema de productos.
+  catalogo:
+    auto_subscribe: true
+    query: >
+      SELECT sku AS id, sku, nombre, descripcion, categoria, precio,
+             foto_url, stock_minimo, activo
+      FROM productos
+
+  ledger:
+    auto_subscribe: true
+    query: >
+      SELECT id, sku, tipo_movimiento, cantidad, "timestamp",
+             usuario_id, origen, referencia_id
+      FROM movimientos_inventario
+
+  apartados:
+    auto_subscribe: true
+    query: >
+      SELECT id, sku, cliente_id, cantidad, anticipo_pagado, monto_total,
+             fecha_limite, estado
+      FROM apartados
+
+  pedidos:
+    auto_subscribe: true
+    query: >
+      SELECT id, sku, proveedor_id, cantidad_esperada,
+             fecha_estimada_llegada, estado
+      FROM pedidos_proveedor
+
+  usuarios:
+    auto_subscribe: true
+    query: SELECT id, nombre, rol, activo FROM usuarios
+
+  clientes:
+    auto_subscribe: true
+    query: SELECT id, nombre, telefono FROM clientes
+
+  proveedores:
+    auto_subscribe: true
+    query: SELECT id, nombre, contacto FROM proveedores
+
+  tareas:
+    auto_subscribe: true
+    query: >
+      SELECT id, tipo, descripcion, sku, pedido_id, asignado_a,
+             asignado_por, fecha, completada, completada_en
+      FROM tareas

@@ -8,24 +8,41 @@ sincronizar al reconectar.
 
 ```
 apps/
-  api/            Backend FastAPI (Python) — corre en modo cloud y modo local
-  web/            PWA React + Vite + TS + Tailwind — un solo código para todos los roles
+  api/            Backend FastAPI (Python) — corre en un solo lugar, en la nube
+  web/            PWA React + Vite + TS + Tailwind — un solo código para todos los roles,
+                  con SQLite embebida (PowerSync) para operar sin internet
 packages/
-  esquema-db/     Migraciones de Postgres versionadas (Alembic), compartidas cloud/local
+  esquema-db/     Migraciones de Postgres versionadas (Alembic)
 infra/
-  docker/         docker-compose del Postgres local
-  supabase/       Notas de configuración del proyecto Supabase (nodo cloud)
-  powersync/      Configuración del motor de sincronización (Fase 3)
+  docker/         docker-compose de Postgres, solo para desarrollo local
+  supabase/       Notas de configuración del proyecto Supabase (fuente de verdad)
+  powersync/      Sync Streams y guía de configuración del motor de sincronización
 docs/
-  despliegue.md   Cómo levantar el proyecto en modo local y modo cloud
+  despliegue.md   Cómo levantar el proyecto para desarrollo y producción
 ```
+
+## Arquitectura
+
+El backend corre en un solo lugar (la nube, sobre Supabase Postgres). El
+nodo que sigue vendiendo sin internet es la PWA misma: PowerSync replica los
+datos hacia una SQLite embebida en el navegador (WASM) y sincroniza al
+reconectar. Las escrituras que se hacen offline pasan por un conector
+personalizado que llama a la misma API de FastAPI (no escriben directo a
+Postgres), para que la máquina de estados de inventario se siga validando
+también en lo que se sincroniza después.
 
 ## Estado actual
 
-Fase 0 completada: estructura del monorepo, esquema inicial de base de datos
-(catálogo de productos, ledger de movimientos de inventario, apartados,
-pedidos a proveedor, tareas), y los tres entornos (API, PWA, Postgres local)
-arrancan y se verificaron de punta a punta.
+- **Fase 0** — monorepo, esquema inicial de base de datos, scaffolds de API y PWA.
+- **Fase 1** — máquina de estados de inventario (dominio puro, Python) con tests.
+- **Fase 2** — endpoints de productos, ventas, apartados y pedidos sobre Postgres,
+  con bloqueo por SKU para evitar sobreventa concurrente.
+- **Fase 3** — motor de sincronización: SDK de PowerSync en la PWA, máquina de
+  estados portada a TypeScript (para validar y calcular saldos offline),
+  conector personalizado hacia la API, ids idempotentes de cliente↔servidor,
+  registro de conflictos pendientes, y los Sync Streams que definen qué se
+  replica. La conexión real a una instancia de PowerSync/Supabase requiere
+  cuentas que no puedo crear por ti — ver `infra/powersync/README.md`.
 
 Ver [`docs/despliegue.md`](docs/despliegue.md) para instrucciones de cómo
 levantar cada pieza.

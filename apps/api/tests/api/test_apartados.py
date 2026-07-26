@@ -88,3 +88,53 @@ def test_listar_apartados_filtra_por_estado(cliente_api, encabezados, producto, 
     respuesta = cliente_api.get("/apartados", params={"estado": "activo"})
     assert respuesta.status_code == 200
     assert all(a["estado"] == "activo" for a in respuesta.json())
+
+
+def test_crear_apartado_respeta_id_del_cliente(cliente_api, encabezados, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+    apartado_id = str(uuid.uuid4())
+
+    respuesta = _crear_apartado(cliente_api, encabezados, producto, cliente_id, id=apartado_id)
+    assert respuesta.status_code == 201
+    assert respuesta.json()["id"] == apartado_id
+
+
+def test_crear_apartado_con_id_repetido_es_idempotente(cliente_api, encabezados, producto, cliente_id):
+    """Como con las ventas: reenviar el mismo id (por un reintento del
+    conector) no debe crear un segundo apartado ni descontar el stock dos veces."""
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+    apartado_id = str(uuid.uuid4())
+
+    primera = _crear_apartado(cliente_api, encabezados, producto, cliente_id, id=apartado_id)
+    segunda = _crear_apartado(cliente_api, encabezados, producto, cliente_id, id=apartado_id)
+
+    assert primera.status_code == 201
+    assert segunda.status_code == 201
+    assert primera.json() == segunda.json()
+
+    saldo = cliente_api.get(f"/productos/{producto}").json()["saldo"]
+    assert saldo["stock_disponible"] == 7
+    assert saldo["apartado"] == 3
+
+
+def test_liquidar_apartado_con_movimiento_id_repetido_es_idempotente(
+    cliente_api, encabezados, producto, cliente_id
+):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+    apartado = _crear_apartado(cliente_api, encabezados, producto, cliente_id).json()
+    movimiento_id = str(uuid.uuid4())
+
+    primera = cliente_api.post(
+        f"/apartados/{apartado['id']}/liquidar",
+        json={"movimiento_id": movimiento_id},
+        headers=encabezados,
+    )
+    segunda = cliente_api.post(
+        f"/apartados/{apartado['id']}/liquidar",
+        json={"movimiento_id": movimiento_id},
+        headers=encabezados,
+    )
+
+    assert primera.status_code == 200
+    assert segunda.status_code == 200
+    assert primera.json()["estado"] == segunda.json()["estado"] == "liquidado"

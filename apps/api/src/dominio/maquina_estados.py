@@ -41,8 +41,15 @@ def registrar_venta(
     cantidad: int,
     usuario_id: UUID,
     origen: Origen,
+    movimiento_id: UUID | None = None,
 ) -> MovimientoInventario:
-    """Venta directa de mostrador: descuenta de stock_disponible."""
+    """Venta directa de mostrador: descuenta de stock_disponible.
+
+    `movimiento_id` se acepta para que un cliente offline (PWA) pueda pasar
+    el id que ya generó localmente — si el backend generara uno distinto, la
+    fila optimista local nunca se reconciliaría con la que baja de PowerSync
+    y el movimiento quedaría duplicado en el saldo calculado en el cliente.
+    """
     if cantidad <= 0:
         raise ErrorMaquinaEstados("La cantidad de una venta debe ser mayor a cero.")
 
@@ -53,6 +60,7 @@ def registrar_venta(
         )
 
     return MovimientoInventario(
+        **({"id": movimiento_id} if movimiento_id else {}),
         sku=sku,
         tipo_movimiento=TipoMovimiento.VENTA,
         cantidad=cantidad,
@@ -68,6 +76,7 @@ def ajustar_inventario(
     cantidad: int,
     usuario_id: UUID,
     origen: Origen,
+    movimiento_id: UUID | None = None,
 ) -> MovimientoInventario:
     """Corrección manual de stock. `cantidad` puede ser negativa (única excepción)."""
     if cantidad == 0:
@@ -81,6 +90,7 @@ def ajustar_inventario(
         )
 
     return MovimientoInventario(
+        **({"id": movimiento_id} if movimiento_id else {}),
         sku=sku,
         tipo_movimiento=TipoMovimiento.AJUSTE,
         cantidad=cantidad,
@@ -97,12 +107,14 @@ def crear_pedido(
     usuario_id: UUID,
     origen: Origen,
     fecha_estimada_llegada: date | None = None,
+    pedido_id: UUID | None = None,
+    movimiento_id: UUID | None = None,
 ) -> tuple[MovimientoInventario, PedidoProveedor]:
     if cantidad_esperada <= 0:
         raise ErrorMaquinaEstados("La cantidad esperada de un pedido debe ser mayor a cero.")
 
     pedido = PedidoProveedor(
-        id=uuid4(),
+        id=pedido_id or uuid4(),
         sku=sku,
         proveedor_id=proveedor_id,
         cantidad_esperada=cantidad_esperada,
@@ -110,6 +122,7 @@ def crear_pedido(
         estado=EstadoPedido.PENDIENTE,
     )
     movimiento = MovimientoInventario(
+        **({"id": movimiento_id} if movimiento_id else {}),
         sku=sku,
         tipo_movimiento=TipoMovimiento.COMPRA,
         cantidad=cantidad_esperada,
@@ -127,6 +140,7 @@ def confirmar_llegada_pedido(
     usuario_id: UUID,
     origen: Origen,
     cantidad_recibida: int | None = None,
+    movimiento_id: UUID | None = None,
 ) -> tuple[MovimientoInventario, PedidoProveedor]:
     """Mueve mercancía de PEDIDO a STOCK. Admite llegada parcial vía cantidad_recibida."""
     if pedido.estado not in (EstadoPedido.PENDIENTE, EstadoPedido.EN_TRANSITO):
@@ -146,6 +160,7 @@ def confirmar_llegada_pedido(
         )
 
     movimiento = MovimientoInventario(
+        **({"id": movimiento_id} if movimiento_id else {}),
         sku=pedido.sku,
         tipo_movimiento=TipoMovimiento.LLEGADA_PEDIDO,
         cantidad=cantidad,
@@ -169,6 +184,8 @@ def crear_apartado(
     origen: Origen,
     fecha_actual: date | None = None,
     fecha_limite: date | None = None,
+    apartado_id: UUID | None = None,
+    movimiento_id: UUID | None = None,
 ) -> tuple[MovimientoInventario, Apartado]:
     """Cliente aparta con anticipo: reserva stock y crea el registro de apartado.
 
@@ -201,7 +218,7 @@ def crear_apartado(
         raise ErrorMaquinaEstados("La fecha límite de un apartado debe ser posterior a hoy.")
 
     apartado = Apartado(
-        id=uuid4(),
+        id=apartado_id or uuid4(),
         sku=sku,
         cliente_id=cliente_id,
         cantidad=cantidad,
@@ -211,6 +228,7 @@ def crear_apartado(
         estado=EstadoApartado.ACTIVO,
     )
     movimiento = MovimientoInventario(
+        **({"id": movimiento_id} if movimiento_id else {}),
         sku=sku,
         tipo_movimiento=TipoMovimiento.RESERVA_APARTADO,
         cantidad=cantidad,
@@ -226,6 +244,7 @@ def liquidar_apartado(
     *,
     usuario_id: UUID,
     origen: Origen,
+    movimiento_id: UUID | None = None,
 ) -> tuple[MovimientoInventario, Apartado]:
     """Cliente paga el resto: cierra el apartado como venta, sin tocar stock_disponible
     (ya se había descontado al reservar)."""
@@ -235,6 +254,7 @@ def liquidar_apartado(
         )
 
     movimiento = MovimientoInventario(
+        **({"id": movimiento_id} if movimiento_id else {}),
         sku=apartado.sku,
         tipo_movimiento=TipoMovimiento.VENTA,
         cantidad=apartado.cantidad,
@@ -252,6 +272,7 @@ def _liberar_apartado(
     usuario_id: UUID,
     origen: Origen,
     nuevo_estado: EstadoApartado,
+    movimiento_id: UUID | None = None,
 ) -> tuple[MovimientoInventario, Apartado]:
     if apartado.estado != EstadoApartado.ACTIVO:
         raise ErrorMaquinaEstados(
@@ -259,6 +280,7 @@ def _liberar_apartado(
         )
 
     movimiento = MovimientoInventario(
+        **({"id": movimiento_id} if movimiento_id else {}),
         sku=apartado.sku,
         tipo_movimiento=TipoMovimiento.LIBERACION_APARTADO,
         cantidad=apartado.cantidad,
@@ -271,20 +293,28 @@ def _liberar_apartado(
 
 
 def cancelar_apartado(
-    apartado: Apartado, *, usuario_id: UUID, origen: Origen
+    apartado: Apartado, *, usuario_id: UUID, origen: Origen, movimiento_id: UUID | None = None
 ) -> tuple[MovimientoInventario, Apartado]:
     """El cliente cancela antes de pagar el resto: el artículo regresa a stock.
     El anticipo no se reembolsa automáticamente (queda registrado para decisión manual)."""
     return _liberar_apartado(
-        apartado, usuario_id=usuario_id, origen=origen, nuevo_estado=EstadoApartado.CANCELADO
+        apartado,
+        usuario_id=usuario_id,
+        origen=origen,
+        nuevo_estado=EstadoApartado.CANCELADO,
+        movimiento_id=movimiento_id,
     )
 
 
 def vencer_apartado(
-    apartado: Apartado, *, usuario_id: UUID, origen: Origen
+    apartado: Apartado, *, usuario_id: UUID, origen: Origen, movimiento_id: UUID | None = None
 ) -> tuple[MovimientoInventario, Apartado]:
     """Se cumplió la fecha límite sin liquidar: el artículo regresa a stock.
     El anticipo no se reembolsa automáticamente (queda registrado para decisión manual)."""
     return _liberar_apartado(
-        apartado, usuario_id=usuario_id, origen=origen, nuevo_estado=EstadoApartado.VENCIDO
+        apartado,
+        usuario_id=usuario_id,
+        origen=origen,
+        nuevo_estado=EstadoApartado.VENCIDO,
+        movimiento_id=movimiento_id,
     )

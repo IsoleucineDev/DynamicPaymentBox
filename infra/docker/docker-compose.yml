@@ -9,14 +9,6 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-sistema_cobro}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
-    # wal_level=logical se deja configurado desde ahora porque el nodo local
-    # necesita replicación lógica para el motor de sincronización (PowerSync)
-    # que se conecta en la Fase 3.
-    command: >
-      postgres
-      -c wal_level=logical
-      -c max_replication_slots=10
-      -c max_wal_senders=10
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

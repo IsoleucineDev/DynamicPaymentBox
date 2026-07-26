@@ -53,11 +53,17 @@ class MovimientoRespuesta(BaseModel):
 class VentaCrear(BaseModel):
     sku: str
     cantidad: int
+    # Id que ya generó el cliente offline para este movimiento (opcional). Si
+    # no se manda, el backend genera uno — pero entonces un cliente que lo
+    # haya escrito primero en su SQLite local terminaría con una fila
+    # duplicada al bajar la versión sincronizada. Ver src/sync/conector.ts.
+    movimiento_id: UUID | None = None
 
 
 class AjusteCrear(BaseModel):
     sku: str
     cantidad: int
+    movimiento_id: UUID | None = None
 
 
 class PedidoCrear(BaseModel):
@@ -65,6 +71,8 @@ class PedidoCrear(BaseModel):
     proveedor_id: UUID
     cantidad_esperada: int
     fecha_estimada_llegada: date | None = None
+    id: UUID | None = None
+    movimiento_id: UUID | None = None
 
 
 class PedidoRespuesta(BaseModel):
@@ -80,6 +88,7 @@ class PedidoRespuesta(BaseModel):
 
 class ConfirmarLlegadaCrear(BaseModel):
     cantidad_recibida: int | None = None
+    movimiento_id: UUID | None = None
 
 
 class ApartadoCrear(BaseModel):
@@ -89,6 +98,34 @@ class ApartadoCrear(BaseModel):
     anticipo_pagado: Decimal
     monto_total: Decimal
     fecha_limite: date | None = None
+    id: UUID | None = None
+    movimiento_id: UUID | None = None
+
+
+class OperacionApartadoCrear(BaseModel):
+    """Body opcional para liquidar/cancelar/vencer: solo trae el id del
+    movimiento si lo generó un cliente offline."""
+
+    movimiento_id: UUID | None = None
+
+
+class ConflictoCrear(BaseModel):
+    tabla: str
+    operacion: str
+    datos: dict | None = None
+    motivo: str
+
+
+class ConflictoRespuesta(BaseModel):
+    id: UUID
+    tabla: str
+    operacion: str
+    datos: dict | None
+    motivo: str
+    usuario_id: UUID | None
+    resuelto: bool
+    creado_en: datetime
+    resuelto_en: datetime | None
 
 
 class ApartadoRespuesta(BaseModel):
