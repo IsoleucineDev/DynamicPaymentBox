@@ -69,6 +69,14 @@ también en lo que se sincroniza después.
   (escribe en SQLite, PowerSync sube solo); liquidar/cancelar un apartado y
   confirmar la llegada de un pedido solo actualizan el estado localmente —
   el movimiento de inventario lo genera el servidor y llega por sync.
+- **Fase 7** — PWA: pantalla de Reportes, exclusiva para el rol `jefa` (la
+  pestaña ni siquiera aparece para un cajero). Ventas del día con total y
+  desglose por método de pago, e inventario por debajo de su stock mínimo.
+  Es una fase de solo lectura — todo sale de tablas que ya estaban
+  replicadas localmente, sin endpoint ni migración nueva. `App.tsx` resetea
+  la pestaña activa a "Vender" cada vez que cambia el usuario logueado, para
+  que un cajero que entra después de la jefa en el mismo dispositivo no
+  herede una pantalla que no le corresponde.
 
 ### Pendientes de refinamiento (Fase 4)
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { PowerSyncContext } from '@powersync/react';
 import { useSesion } from './roles/SesionContexto';
 import { PantallaLogin } from './roles/PantallaLogin';
@@ -6,11 +6,20 @@ import { EncabezadoApp, type Vista } from './componentes/EncabezadoApp';
 import { PantallaApartados } from './modulos/apartados/PantallaApartados';
 import { PantallaPedidos } from './modulos/pedidos-proveedor/PantallaPedidos';
 import { PantallaPos } from './modulos/pos/PantallaPos';
+import { PantallaReportes } from './modulos/reportes/PantallaReportes';
 import { powersync } from './sync/powersync';
 
 function App() {
   const { sesion, cargando } = useSesion();
   const [vista, setVista] = useState<Vista>('pos');
+
+  // Si el dispositivo se comparte entre cajeros durante el turno (no se
+  // borra la SQLite local al cerrar sesión, ver SesionContexto.tsx), sin
+  // esto la siguiente persona que loguea hereda la pantalla en la que se
+  // quedó la anterior — incluida "Reportes", que es solo de la jefa.
+  useEffect(() => {
+    setVista('pos');
+  }, [sesion?.user.id]);
 
   if (cargando) {
     return (
@@ -31,6 +40,7 @@ function App() {
         {vista === 'pos' && <PantallaPos />}
         {vista === 'apartados' && <PantallaApartados />}
         {vista === 'pedidos' && <PantallaPedidos />}
+        {vista === 'reportes' && <PantallaReportes />}
       </div>
     </PowerSyncContext.Provider>
   );

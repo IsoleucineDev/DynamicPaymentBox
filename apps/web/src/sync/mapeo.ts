@@ -6,12 +6,14 @@ import type {
   Apartado,
   EstadoApartado,
   EstadoPedido,
+  MetodoPago,
   MovimientoInventario,
   Origen,
   PedidoProveedor,
   Producto,
   RolUsuario,
   TipoMovimiento,
+  Venta,
 } from '../dominio/entidades';
 
 export interface FilaProducto {
@@ -86,6 +88,26 @@ export function filaAMovimiento(fila: FilaMovimiento): MovimientoInventario {
     referenciaId: fila.referencia_id,
     ventaId: fila.venta_id,
     precioUnitario: fila.precio_unitario,
+  };
+}
+
+export interface FilaVenta {
+  id: string;
+  metodo_pago: string;
+  monto_total: number;
+  usuario_id: string;
+  origen: string;
+  timestamp: string;
+}
+
+export function filaAVenta(fila: FilaVenta): Venta {
+  return {
+    id: fila.id,
+    metodoPago: fila.metodo_pago as MetodoPago,
+    montoTotal: fila.monto_total,
+    usuarioId: fila.usuario_id,
+    origen: fila.origen as Origen,
+    timestamp: fila.timestamp,
   };
 }
 

@@ -4,9 +4,9 @@ import { useRolActual } from '../roles/useRolActual';
 
 const ETIQUETA_ROL: Record<string, string> = { cajero: 'Cajero', jefa: 'Jefa' };
 
-export type Vista = 'pos' | 'apartados' | 'pedidos';
+export type Vista = 'pos' | 'apartados' | 'pedidos' | 'reportes';
 
-const PESTANAS: { valor: Vista; etiqueta: string }[] = [
+const PESTANAS_BASE: { valor: Vista; etiqueta: string }[] = [
   { valor: 'pos', etiqueta: 'Vender' },
   { valor: 'apartados', etiqueta: 'Apartados' },
   { valor: 'pedidos', etiqueta: 'Pedidos' },
@@ -22,6 +22,11 @@ export function EncabezadoApp({ vista, onCambiarVista }: Props) {
   const status = useStatus();
   const { usuario: usuarioActual } = useRolActual(sesion?.user.id ?? '');
 
+  const pestanas =
+    usuarioActual?.rol === 'jefa'
+      ? [...PESTANAS_BASE, { valor: 'reportes' as const, etiqueta: 'Reportes' }]
+      : PESTANAS_BASE;
+
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
       <div className="flex items-center gap-4">
@@ -33,7 +38,7 @@ export function EncabezadoApp({ vista, onCambiarVista }: Props) {
           />
         </div>
         <nav className="flex gap-1">
-          {PESTANAS.map(({ valor, etiqueta }) => (
+          {pestanas.map(({ valor, etiqueta }) => (
             <button
               key={valor}
               type="button"
