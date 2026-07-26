@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+@theme {
+  /* Acento de marca (mismo azul del ícono/manifest de la PWA) y el verde de
+     confirmación para el botón de cobrar — el resto de la interfaz usa la
+     escala neutra de Tailwind para no competir con estos dos acentos. */
+  --color-marca: #1e3a5f;
+  --color-marca-hover: #16304c;
+  --color-confirmar: #1d7a4c;
+  --color-confirmar-hover: #166139;
+}
+
 :root {
   color-scheme: light dark;
 }

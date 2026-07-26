@@ -35,6 +35,12 @@ class EstadoPedido(str, Enum):
     CANCELADO = "cancelado"
 
 
+class MetodoPago(str, Enum):
+    EFECTIVO = "efectivo"
+    TARJETA = "tarjeta"
+    TRANSFERENCIA = "transferencia"
+
+
 @dataclass(frozen=True)
 class MovimientoInventario:
     """Evento inmutable del ledger de inventario. Solo se crea (append), nunca se modifica."""
@@ -47,6 +53,12 @@ class MovimientoInventario:
     id: UUID = field(default_factory=uuid4)
     timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))
     referencia_id: UUID | None = None
+    # Solo se usan en movimientos VENTA que forman parte de un ticket de
+    # mostrador (ver Venta más abajo). venta_id agrupa las líneas del mismo
+    # ticket; no reutiliza referencia_id porque ese campo ya significa "el
+    # apartado que se está liquidando" cuando aplica.
+    venta_id: UUID | None = None
+    precio_unitario: Decimal | None = None
 
     def __post_init__(self) -> None:
         if self.tipo_movimiento == TipoMovimiento.AJUSTE:
@@ -98,3 +110,16 @@ class PedidoProveedor:
     cantidad_esperada: int
     fecha_estimada_llegada: date | None = None
     estado: EstadoPedido = EstadoPedido.PENDIENTE
+
+
+@dataclass(frozen=True)
+class Venta:
+    """Encabezado del ticket de mostrador: agrupa uno o más movimientos VENTA
+    (uno por artículo) para poder mostrar método de pago y total en el recibo."""
+
+    id: UUID
+    metodo_pago: MetodoPago
+    monto_total: Decimal
+    usuario_id: UUID
+    origen: Origen
+    timestamp: datetime = field(default_factory=lambda: datetime.now(UTC))

@@ -1,14 +1,29 @@
+import { PowerSyncContext } from '@powersync/react';
+import { useSesion } from './roles/SesionContexto';
+import { PantallaLogin } from './roles/PantallaLogin';
+import { PantallaPos } from './modulos/pos/PantallaPos';
+import { powersync } from './sync/powersync';
+
 function App() {
+  const { sesion, cargando } = useSesion();
+
+  if (cargando) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 dark:bg-slate-900">
+        <p className="text-sm text-slate-500 dark:text-slate-400">Cargando…</p>
+      </main>
+    );
+  }
+
+  if (!sesion) {
+    return <PantallaLogin />;
+  }
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 text-slate-900 dark:bg-slate-900 dark:text-slate-50">
-      <div className="text-center">
-        <h1 className="text-2xl font-semibold">Sistema de Cobro</h1>
-        <p className="mt-2 text-slate-500 dark:text-slate-400">
-          Fase 0 — monorepo inicializado
-        </p>
-      </div>
-    </main>
-  )
+    <PowerSyncContext.Provider value={powersync}>
+      <PantallaPos />
+    </PowerSyncContext.Provider>
+  );
 }
 
-export default App
+export default App;

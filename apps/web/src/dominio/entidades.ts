@@ -16,6 +16,8 @@ export type EstadoApartado = 'activo' | 'vencido' | 'liquidado' | 'cancelado';
 
 export type EstadoPedido = 'pendiente' | 'en_transito' | 'recibido' | 'cancelado';
 
+export type MetodoPago = 'efectivo' | 'tarjeta' | 'transferencia';
+
 export interface MovimientoInventario {
   readonly id: string;
   readonly sku: string;
@@ -25,6 +27,21 @@ export interface MovimientoInventario {
   readonly origen: Origen;
   readonly timestamp: string;
   readonly referenciaId: string | null;
+  // Solo se usan en movimientos VENTA que forman parte de un ticket de
+  // mostrador (ver Venta más abajo). ventaId agrupa las líneas del mismo
+  // ticket; no reutiliza referenciaId porque ese campo ya significa "el
+  // apartado que se está liquidando" cuando aplica.
+  readonly ventaId?: string | null;
+  readonly precioUnitario?: number | null;
+}
+
+export interface Venta {
+  readonly id: string;
+  readonly metodoPago: MetodoPago;
+  readonly montoTotal: number;
+  readonly usuarioId: string;
+  readonly origen: Origen;
+  readonly timestamp: string;
 }
 
 export interface SaldoInventario {
@@ -72,10 +89,21 @@ export function nuevoMovimiento(params: {
   usuarioId: string;
   origen: Origen;
   referenciaId?: string | null;
+  ventaId?: string | null;
+  precioUnitario?: number | null;
   id?: string;
   timestamp?: string;
 }): MovimientoInventario {
-  const { sku, tipoMovimiento, cantidad, usuarioId, origen, referenciaId = null } = params;
+  const {
+    sku,
+    tipoMovimiento,
+    cantidad,
+    usuarioId,
+    origen,
+    referenciaId = null,
+    ventaId = null,
+    precioUnitario = null,
+  } = params;
 
   if (tipoMovimiento === 'AJUSTE') {
     if (cantidad === 0) {
@@ -94,5 +122,7 @@ export function nuevoMovimiento(params: {
     origen,
     timestamp: params.timestamp ?? new Date().toISOString(),
     referenciaId,
+    ventaId,
+    precioUnitario,
   };
 }

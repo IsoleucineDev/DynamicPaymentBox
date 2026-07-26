@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
 
-from src.dominio import EstadoApartado, EstadoPedido, TipoMovimiento
+from src.dominio import EstadoApartado, EstadoPedido, MetodoPago, TipoMovimiento
 
 
 class SaldoRespuesta(BaseModel):
@@ -48,16 +48,35 @@ class MovimientoRespuesta(BaseModel):
     cantidad: int
     timestamp: datetime
     referencia_id: UUID | None
+    venta_id: UUID | None = None
+    precio_unitario: Decimal | None = None
+
+
+class ItemVentaCrear(BaseModel):
+    sku: str
+    cantidad: int
+    precio_unitario: Decimal
+    # Id que ya generó el cliente offline para este movimiento (opcional),
+    # mismo motivo que Venta.id.
+    movimiento_id: UUID | None = None
 
 
 class VentaCrear(BaseModel):
-    sku: str
-    cantidad: int
-    # Id que ya generó el cliente offline para este movimiento (opcional). Si
-    # no se manda, el backend genera uno — pero entonces un cliente que lo
-    # haya escrito primero en su SQLite local terminaría con una fila
-    # duplicada al bajar la versión sincronizada. Ver src/sync/conector.ts.
-    movimiento_id: UUID | None = None
+    items: list[ItemVentaCrear]
+    metodo_pago: MetodoPago
+    # Id que ya generó el cliente offline para el ticket (opcional). Si no se
+    # manda, el backend genera uno — pero entonces un cliente que lo haya
+    # escrito primero en su SQLite local terminaría con una fila duplicada al
+    # bajar la versión sincronizada. Ver src/sync/conector.ts.
+    id: UUID | None = None
+
+
+class VentaRespuesta(BaseModel):
+    id: UUID
+    metodo_pago: MetodoPago
+    monto_total: Decimal
+    timestamp: datetime
+    items: list[MovimientoRespuesta]
 
 
 class AjusteCrear(BaseModel):

@@ -7,6 +7,7 @@ import {
   confirmarLlegadaPedido,
   crearApartado,
   crearPedido,
+  crearTicketVenta,
   liquidarApartado,
   registrarVenta,
   vencerApartado,
@@ -58,6 +59,84 @@ describe('registrarVenta', () => {
     expect(() => registrarVenta(movimientos, { sku: SKU, cantidad: 0, usuarioId: USUARIO, origen: ORIGEN })).toThrow(
       ErrorMaquinaEstados,
     );
+  });
+});
+
+describe('crearTicketVenta', () => {
+  const OTRO_SKU = 'DEMO-002';
+
+  it('ticket con un artículo', () => {
+    const movimientosPorSku = { [SKU]: conStockInicial(10) };
+    const [venta, movimientos] = crearTicketVenta(movimientosPorSku, {
+      items: [{ sku: SKU, cantidad: 3, precioUnitario: 50 }],
+      metodoPago: 'efectivo',
+      usuarioId: USUARIO,
+      origen: ORIGEN,
+    });
+    expect(venta.montoTotal).toBe(150);
+    expect(movimientos).toHaveLength(1);
+    expect(movimientos[0].ventaId).toBe(venta.id);
+    expect(movimientos[0].precioUnitario).toBe(50);
+
+    const saldo = saldoDe([...movimientosPorSku[SKU], ...movimientos], SKU);
+    expect(saldo.stockDisponible).toBe(7);
+  });
+
+  it('ticket con varios artículos distintos', () => {
+    const movimientosPorSku = {
+      [SKU]: conStockInicial(10),
+      [OTRO_SKU]: [
+        nuevoMovimiento({ sku: OTRO_SKU, tipoMovimiento: 'AJUSTE', cantidad: 5, usuarioId: USUARIO, origen: ORIGEN }),
+      ],
+    };
+    const [venta, movimientos] = crearTicketVenta(movimientosPorSku, {
+      items: [
+        { sku: SKU, cantidad: 2, precioUnitario: 50 },
+        { sku: OTRO_SKU, cantidad: 1, precioUnitario: 30 },
+      ],
+      metodoPago: 'tarjeta',
+      usuarioId: USUARIO,
+      origen: ORIGEN,
+    });
+    expect(venta.montoTotal).toBe(130);
+    expect(movimientos).toHaveLength(2);
+    expect(movimientos.every((m) => m.ventaId === venta.id)).toBe(true);
+  });
+
+  it('el mismo sku repetido en el carrito no permite vender de más', () => {
+    const movimientosPorSku = { [SKU]: conStockInicial(5) };
+    expect(() =>
+      crearTicketVenta(movimientosPorSku, {
+        items: [
+          { sku: SKU, cantidad: 3, precioUnitario: 50 },
+          { sku: SKU, cantidad: 3, precioUnitario: 50 },
+        ],
+        metodoPago: 'efectivo',
+        usuarioId: USUARIO,
+        origen: ORIGEN,
+      }),
+    ).toThrow(ErrorMaquinaEstados);
+  });
+
+  it('rechaza un ticket sin artículos', () => {
+    expect(() =>
+      crearTicketVenta(
+        {},
+        { items: [], metodoPago: 'efectivo', usuarioId: USUARIO, origen: ORIGEN },
+      ),
+    ).toThrow(ErrorMaquinaEstados);
+  });
+
+  it('rechaza un artículo sin stock suficiente', () => {
+    const movimientosPorSku = { [SKU]: conStockInicial(1) };
+    expect(() =>
+      crearTicketVenta(movimientosPorSku, {
+        items: [{ sku: SKU, cantidad: 5, precioUnitario: 50 }],
+        metodoPago: 'efectivo',
+        usuarioId: USUARIO,
+        origen: ORIGEN,
+      }),
+    ).toThrow(ErrorMaquinaEstados);
   });
 });
 

@@ -30,8 +30,16 @@ streams:
     auto_subscribe: true
     query: >
       SELECT id, sku, tipo_movimiento, cantidad, "timestamp",
-             usuario_id, origen, referencia_id
+             usuario_id, origen, referencia_id, venta_id, precio_unitario
       FROM movimientos_inventario
+
+  # Encabezado del ticket de mostrador — las líneas son los movimientos VENTA
+  # del stream `ledger` que comparten este id vía venta_id.
+  ventas:
+    auto_subscribe: true
+    query: >
+      SELECT id, metodo_pago, monto_total, usuario_id, origen, "timestamp"
+      FROM ventas
 
   apartados:
     auto_subscribe: true

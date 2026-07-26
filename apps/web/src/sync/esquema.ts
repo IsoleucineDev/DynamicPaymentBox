@@ -37,9 +37,21 @@ const movimientos_inventario = new Table(
     usuario_id: column.text,
     origen: column.text,
     referencia_id: column.text,
+    venta_id: column.text,
+    precio_unitario: column.real,
   },
-  { indexes: { sku: ['sku'], referencia_id: ['referencia_id'] } },
+  { indexes: { sku: ['sku'], referencia_id: ['referencia_id'], venta_id: ['venta_id'] } },
 );
+
+// Encabezado del ticket de mostrador (método de pago, total) — las líneas
+// son los movimientos VENTA de arriba que comparten este id vía venta_id.
+const ventas = new Table({
+  metodo_pago: column.text,
+  monto_total: column.real,
+  usuario_id: column.text,
+  origen: column.text,
+  timestamp: column.text,
+});
 
 const apartados = new Table(
   {
@@ -99,6 +111,7 @@ const tareas = new Table(
 export const AppSchema = new Schema({
   productos,
   movimientos_inventario,
+  ventas,
   apartados,
   pedidos_proveedor,
   usuarios,

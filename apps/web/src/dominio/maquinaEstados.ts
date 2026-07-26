@@ -4,7 +4,15 @@
 // (ver src/sync/conector.ts), así que esto es una copia de la validación,
 // no la única fuente de verdad.
 
-import type { Apartado, EstadoApartado, MovimientoInventario, Origen, PedidoProveedor } from './entidades';
+import type {
+  Apartado,
+  EstadoApartado,
+  MetodoPago,
+  MovimientoInventario,
+  Origen,
+  PedidoProveedor,
+  Venta,
+} from './entidades';
 import { nuevoMovimiento } from './entidades';
 import { saldoDe } from './saldos';
 
@@ -15,9 +23,9 @@ export class ErrorMaquinaEstados extends Error {}
 
 export function registrarVenta(
   movimientos: MovimientoInventario[],
-  params: { sku: string; cantidad: number; usuarioId: string; origen: Origen },
+  params: { sku: string; cantidad: number; usuarioId: string; origen: Origen; movimientoId?: string },
 ): MovimientoInventario {
-  const { sku, cantidad, usuarioId, origen } = params;
+  const { sku, cantidad, usuarioId, origen, movimientoId } = params;
   if (cantidad <= 0) {
     throw new ErrorMaquinaEstados('La cantidad de una venta debe ser mayor a cero.');
   }
@@ -27,7 +35,78 @@ export function registrarVenta(
       `Stock insuficiente para ${sku}: disponible ${saldo.stockDisponible}, se pidieron ${cantidad}.`,
     );
   }
-  return nuevoMovimiento({ sku, tipoMovimiento: 'VENTA', cantidad, usuarioId, origen });
+  return nuevoMovimiento({ sku, tipoMovimiento: 'VENTA', cantidad, usuarioId, origen, id: movimientoId });
+}
+
+export interface ItemVenta {
+  sku: string;
+  cantidad: number;
+  precioUnitario: number;
+  movimientoId?: string;
+}
+
+/**
+ * Venta de mostrador con uno o más artículos: un ticket (`Venta`) más un
+ * movimiento VENTA por artículo, todos referenciando el mismo ventaId.
+ *
+ * `movimientosPorSku` debe traer, para cada sku que aparezca en `items`, el
+ * ledger local de ese sku. Se acumulan los movimientos ya creados dentro del
+ * propio ticket antes de validar el siguiente artículo — si no, dos líneas
+ * del mismo sku en el carrito podrían "ver" el mismo saldo desactualizado y
+ * permitir vender de más.
+ */
+export function crearTicketVenta(
+  movimientosPorSku: Record<string, MovimientoInventario[]>,
+  params: {
+    items: ItemVenta[];
+    metodoPago: MetodoPago;
+    usuarioId: string;
+    origen: Origen;
+    ventaId?: string;
+  },
+): [Venta, MovimientoInventario[]] {
+  const { items, metodoPago, usuarioId, origen } = params;
+  if (items.length === 0) {
+    throw new ErrorMaquinaEstados('Una venta debe tener al menos un artículo.');
+  }
+
+  const ventaId = params.ventaId ?? crypto.randomUUID();
+  const movimientosAcumulados: Record<string, MovimientoInventario[]> = {};
+  for (const [sku, movimientos] of Object.entries(movimientosPorSku)) {
+    movimientosAcumulados[sku] = [...movimientos];
+  }
+
+  const movimientosNuevos: MovimientoInventario[] = [];
+  let montoTotal = 0;
+
+  for (const item of items) {
+    const ledgerSku = (movimientosAcumulados[item.sku] ??= []);
+    const movimiento = registrarVenta(ledgerSku, {
+      sku: item.sku,
+      cantidad: item.cantidad,
+      usuarioId,
+      origen,
+      movimientoId: item.movimientoId,
+    });
+    const movimientoConTicket: MovimientoInventario = {
+      ...movimiento,
+      ventaId,
+      precioUnitario: item.precioUnitario,
+    };
+    ledgerSku.push(movimientoConTicket);
+    movimientosNuevos.push(movimientoConTicket);
+    montoTotal += item.precioUnitario * item.cantidad;
+  }
+
+  const venta: Venta = {
+    id: ventaId,
+    metodoPago,
+    montoTotal,
+    usuarioId,
+    origen,
+    timestamp: new Date().toISOString(),
+  };
+  return [venta, movimientosNuevos];
 }
 
 export function ajustarInventario(

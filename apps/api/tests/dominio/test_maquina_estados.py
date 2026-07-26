@@ -7,6 +7,8 @@ from src.dominio import (
     ErrorMaquinaEstados,
     EstadoApartado,
     EstadoPedido,
+    ItemVenta,
+    MetodoPago,
     MovimientoInventario,
     TipoMovimiento,
     ajustar_inventario,
@@ -14,6 +16,7 @@ from src.dominio import (
     confirmar_llegada_pedido,
     crear_apartado,
     crear_pedido,
+    crear_ticket_venta,
     liquidar_apartado,
     registrar_venta,
     saldo_de,
@@ -53,6 +56,88 @@ class TestRegistrarVenta:
         movimientos = _con_stock_inicial(10, usuario_id, origen)
         with pytest.raises(ErrorMaquinaEstados):
             registrar_venta(movimientos, sku=SKU, cantidad=0, usuario_id=usuario_id, origen=origen)
+
+
+class TestTicketVenta:
+    OTRO_SKU = "DEMO-002"
+
+    def test_ticket_con_un_articulo(self, usuario_id, origen):
+        movimientos_por_sku = {SKU: _con_stock_inicial(10, usuario_id, origen)}
+        venta, movimientos = crear_ticket_venta(
+            movimientos_por_sku,
+            items=[ItemVenta(sku=SKU, cantidad=3, precio_unitario=Decimal("50.00"))],
+            metodo_pago=MetodoPago.EFECTIVO,
+            usuario_id=usuario_id,
+            origen=origen,
+        )
+        assert venta.monto_total == Decimal("150.00")
+        assert len(movimientos) == 1
+        assert movimientos[0].venta_id == venta.id
+        assert movimientos[0].precio_unitario == Decimal("50.00")
+
+        saldo = saldo_de(movimientos_por_sku[SKU] + movimientos, SKU)
+        assert saldo.stock_disponible == 7
+
+    def test_ticket_con_varios_articulos_distintos(self, usuario_id, origen):
+        movimientos_por_sku = {
+            SKU: _con_stock_inicial(10, usuario_id, origen),
+            self.OTRO_SKU: [
+                MovimientoInventario(
+                    sku=self.OTRO_SKU,
+                    tipo_movimiento=TipoMovimiento.AJUSTE,
+                    cantidad=5,
+                    usuario_id=usuario_id,
+                    origen=origen,
+                )
+            ],
+        }
+        venta, movimientos = crear_ticket_venta(
+            movimientos_por_sku,
+            items=[
+                ItemVenta(sku=SKU, cantidad=2, precio_unitario=Decimal("50.00")),
+                ItemVenta(sku=self.OTRO_SKU, cantidad=1, precio_unitario=Decimal("30.00")),
+            ],
+            metodo_pago=MetodoPago.TARJETA,
+            usuario_id=usuario_id,
+            origen=origen,
+        )
+        assert venta.monto_total == Decimal("130.00")
+        assert len(movimientos) == 2
+        assert {m.sku for m in movimientos} == {SKU, self.OTRO_SKU}
+        assert all(m.venta_id == venta.id for m in movimientos)
+
+    def test_ticket_con_el_mismo_sku_repetido_no_permite_vender_de_mas(self, usuario_id, origen):
+        """Dos líneas del mismo sku en el carrito deben validarse en
+        secuencia, no cada una contra el saldo original desactualizado."""
+        movimientos_por_sku = {SKU: _con_stock_inicial(5, usuario_id, origen)}
+        with pytest.raises(ErrorMaquinaEstados):
+            crear_ticket_venta(
+                movimientos_por_sku,
+                items=[
+                    ItemVenta(sku=SKU, cantidad=3, precio_unitario=Decimal("50.00")),
+                    ItemVenta(sku=SKU, cantidad=3, precio_unitario=Decimal("50.00")),
+                ],
+                metodo_pago=MetodoPago.EFECTIVO,
+                usuario_id=usuario_id,
+                origen=origen,
+            )
+
+    def test_ticket_sin_articulos_es_invalido(self, usuario_id, origen):
+        with pytest.raises(ErrorMaquinaEstados):
+            crear_ticket_venta(
+                {}, items=[], metodo_pago=MetodoPago.EFECTIVO, usuario_id=usuario_id, origen=origen
+            )
+
+    def test_ticket_rechaza_articulo_sin_stock(self, usuario_id, origen):
+        movimientos_por_sku = {SKU: _con_stock_inicial(1, usuario_id, origen)}
+        with pytest.raises(ErrorMaquinaEstados):
+            crear_ticket_venta(
+                movimientos_por_sku,
+                items=[ItemVenta(sku=SKU, cantidad=5, precio_unitario=Decimal("50.00"))],
+                metodo_pago=MetodoPago.EFECTIVO,
+                usuario_id=usuario_id,
+                origen=origen,
+            )
 
 
 class TestAjustarInventario:

@@ -43,6 +43,12 @@ también en lo que se sincroniza después.
   registro de conflictos pendientes, y los Sync Streams que definen qué se
   replica. La conexión real a una instancia de PowerSync/Supabase requiere
   cuentas que no puedo crear por ti — ver `infra/powersync/README.md`.
+- **Fase 4** — PWA: login (Supabase Auth) y la pantalla de POS de caja
+  (buscar producto, armar el ticket, cobrar con efectivo/tarjeta/transferencia).
+  Se agregó el concepto de "ticket de venta" (tabla `ventas` + `/ventas`
+  rediseñado) que faltaba desde la Fase 2 para soportar varios artículos y
+  método de pago en una sola venta. El checkout escribe directo en la SQLite
+  local — PowerSync sube el ticket solo, sin que la UI llame a la API.
 
 Ver [`docs/despliegue.md`](docs/despliegue.md) para instrucciones de cómo
 levantar cada pieza.

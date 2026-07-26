@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from src.api import apartados, conflictos, inventario, pedidos, productos
+from src.api import apartados, conflictos, inventario, pedidos, productos, ventas
 from src.api.rutas import router as router_salud
 from src.dominio import ErrorMaquinaEstados
 from src.infraestructura.ledger import ProductoNoEncontrado
@@ -10,6 +10,7 @@ app = FastAPI(title="Sistema de Cobro — API")
 
 app.include_router(router_salud)
 app.include_router(productos.router)
+app.include_router(ventas.router)
 app.include_router(inventario.router)
 app.include_router(pedidos.router)
 app.include_router(apartados.router)

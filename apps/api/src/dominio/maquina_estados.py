@@ -10,7 +10,7 @@ llame a esto decide cómo persistir el resultado (Postgres cloud o local).
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from decimal import Decimal
 from uuid import UUID, uuid4
@@ -19,10 +19,12 @@ from .entidades import (
     Apartado,
     EstadoApartado,
     EstadoPedido,
+    MetodoPago,
     MovimientoInventario,
     Origen,
     PedidoProveedor,
     TipoMovimiento,
+    Venta,
 )
 from .saldos import saldo_de
 
@@ -67,6 +69,67 @@ def registrar_venta(
         usuario_id=usuario_id,
         origen=origen,
     )
+
+
+@dataclass(frozen=True)
+class ItemVenta:
+    sku: str
+    cantidad: int
+    precio_unitario: Decimal
+    movimiento_id: UUID | None = None
+
+
+def crear_ticket_venta(
+    movimientos_por_sku: dict[str, Iterable[MovimientoInventario]],
+    *,
+    items: list[ItemVenta],
+    metodo_pago: MetodoPago,
+    usuario_id: UUID,
+    origen: Origen,
+    venta_id: UUID | None = None,
+) -> tuple[Venta, list[MovimientoInventario]]:
+    """Venta de mostrador con uno o más artículos: un ticket (`Venta`) más un
+    movimiento VENTA por artículo, todos referenciando el mismo venta_id.
+
+    `movimientos_por_sku` debe traer, para cada sku que aparezca en `items`,
+    el ledger completo de ese sku (para poder validar stock). Se acumulan los
+    movimientos ya creados dentro del propio ticket antes de validar el
+    siguiente artículo — si no, dos líneas del mismo sku en el carrito
+    podrían "ver" el mismo saldo desactualizado y permitir vender de más.
+    """
+    if not items:
+        raise ErrorMaquinaEstados("Una venta debe tener al menos un artículo.")
+
+    venta_id = venta_id or uuid4()
+    movimientos_acumulados: dict[str, list[MovimientoInventario]] = {
+        sku: list(movimientos) for sku, movimientos in movimientos_por_sku.items()
+    }
+    movimientos_nuevos: list[MovimientoInventario] = []
+    monto_total = Decimal(0)
+
+    for item in items:
+        ledger_sku = movimientos_acumulados.setdefault(item.sku, [])
+        movimiento = registrar_venta(
+            ledger_sku,
+            sku=item.sku,
+            cantidad=item.cantidad,
+            usuario_id=usuario_id,
+            origen=origen,
+            movimiento_id=item.movimiento_id,
+        )
+        movimiento = replace(movimiento, venta_id=venta_id, precio_unitario=item.precio_unitario)
+        ledger_sku.append(movimiento)
+        movimientos_nuevos.append(movimiento)
+        monto_total += item.precio_unitario * item.cantidad
+
+    venta = Venta(
+        id=venta_id,
+        metodo_pago=metodo_pago,
+        monto_total=monto_total,
+        usuario_id=usuario_id,
+        origen=origen,
+    )
+    return venta, movimientos_nuevos
 
 
 def ajustar_inventario(
