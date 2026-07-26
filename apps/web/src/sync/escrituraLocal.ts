@@ -4,7 +4,15 @@
 // los suba — no hace falta "avisarle" explícitamente.
 
 import type { AbstractPowerSyncDatabase } from '@powersync/web';
-import type { MovimientoInventario, Venta } from '../dominio/entidades';
+import type {
+  Apartado,
+  EstadoApartado,
+  EstadoPedido,
+  MovimientoInventario,
+  PedidoProveedor,
+  Venta,
+} from '../dominio/entidades';
+import type { Cliente, Proveedor } from './mapeo';
 
 export async function escribirVentaLocal(
   db: AbstractPowerSyncDatabase,
@@ -39,4 +47,119 @@ export async function escribirVentaLocal(
       );
     }
   });
+}
+
+export async function escribirApartadoLocal(
+  db: AbstractPowerSyncDatabase,
+  apartado: Apartado,
+  movimiento: MovimientoInventario,
+): Promise<void> {
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(
+      `INSERT INTO apartados (id, sku, cliente_id, cantidad, anticipo_pagado, monto_total, fecha_limite, estado)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        apartado.id,
+        apartado.sku,
+        apartado.clienteId,
+        apartado.cantidad,
+        apartado.anticipoPagado,
+        apartado.montoTotal,
+        apartado.fechaLimite,
+        apartado.estado,
+      ],
+    );
+    await tx.execute(
+      `INSERT INTO movimientos_inventario
+         (id, sku, tipo_movimiento, cantidad, timestamp, usuario_id, origen, referencia_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        movimiento.id,
+        movimiento.sku,
+        movimiento.tipoMovimiento,
+        movimiento.cantidad,
+        movimiento.timestamp,
+        movimiento.usuarioId,
+        movimiento.origen,
+        movimiento.referenciaId,
+      ],
+    );
+  });
+}
+
+// Liquidar/cancelar no escriben un movimiento local: el servidor genera el
+// suyo propio al procesar la transición, y un PATCH de PowerSync solo puede
+// llevar las columnas que cambiaron (no un movimiento_id para des-duplicar
+// contra ese movimiento del servidor) — ver README, límites conocidos de la
+// Fase 6.
+export async function actualizarEstadoApartadoLocal(
+  db: AbstractPowerSyncDatabase,
+  apartadoId: string,
+  nuevoEstado: EstadoApartado,
+): Promise<void> {
+  await db.execute('UPDATE apartados SET estado = ? WHERE id = ?', [nuevoEstado, apartadoId]);
+}
+
+export async function escribirPedidoLocal(
+  db: AbstractPowerSyncDatabase,
+  pedido: PedidoProveedor,
+  movimiento: MovimientoInventario,
+): Promise<void> {
+  await db.writeTransaction(async (tx) => {
+    await tx.execute(
+      `INSERT INTO pedidos_proveedor
+         (id, sku, proveedor_id, cantidad_esperada, fecha_estimada_llegada, estado)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        pedido.id,
+        pedido.sku,
+        pedido.proveedorId,
+        pedido.cantidadEsperada,
+        pedido.fechaEstimadaLlegada,
+        pedido.estado,
+      ],
+    );
+    await tx.execute(
+      `INSERT INTO movimientos_inventario
+         (id, sku, tipo_movimiento, cantidad, timestamp, usuario_id, origen, referencia_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        movimiento.id,
+        movimiento.sku,
+        movimiento.tipoMovimiento,
+        movimiento.cantidad,
+        movimiento.timestamp,
+        movimiento.usuarioId,
+        movimiento.origen,
+        movimiento.referenciaId,
+      ],
+    );
+  });
+}
+
+export async function confirmarLlegadaPedidoLocal(
+  db: AbstractPowerSyncDatabase,
+  pedidoId: string,
+  nuevoEstado: EstadoPedido = 'recibido',
+): Promise<void> {
+  await db.execute('UPDATE pedidos_proveedor SET estado = ? WHERE id = ?', [nuevoEstado, pedidoId]);
+}
+
+export async function crearClienteLocal(db: AbstractPowerSyncDatabase, cliente: Cliente): Promise<void> {
+  await db.execute('INSERT INTO clientes (id, nombre, telefono) VALUES (?, ?, ?)', [
+    cliente.id,
+    cliente.nombre,
+    cliente.telefono,
+  ]);
+}
+
+export async function crearProveedorLocal(
+  db: AbstractPowerSyncDatabase,
+  proveedor: Proveedor,
+): Promise<void> {
+  await db.execute('INSERT INTO proveedores (id, nombre, contacto) VALUES (?, ?, ?)', [
+    proveedor.id,
+    proveedor.nombre,
+    proveedor.contacto,
+  ]);
 }

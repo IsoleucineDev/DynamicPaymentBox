@@ -1,11 +1,16 @@
+import { useState } from 'react';
 import { PowerSyncContext } from '@powersync/react';
 import { useSesion } from './roles/SesionContexto';
 import { PantallaLogin } from './roles/PantallaLogin';
+import { EncabezadoApp, type Vista } from './componentes/EncabezadoApp';
+import { PantallaApartados } from './modulos/apartados/PantallaApartados';
+import { PantallaPedidos } from './modulos/pedidos-proveedor/PantallaPedidos';
 import { PantallaPos } from './modulos/pos/PantallaPos';
 import { powersync } from './sync/powersync';
 
 function App() {
   const { sesion, cargando } = useSesion();
+  const [vista, setVista] = useState<Vista>('pos');
 
   if (cargando) {
     return (
@@ -21,7 +26,12 @@ function App() {
 
   return (
     <PowerSyncContext.Provider value={powersync}>
-      <PantallaPos />
+      <div className="flex h-screen flex-col bg-slate-50 dark:bg-slate-900">
+        <EncabezadoApp vista={vista} onCambiarVista={setVista} />
+        {vista === 'pos' && <PantallaPos />}
+        {vista === 'apartados' && <PantallaApartados />}
+        {vista === 'pedidos' && <PantallaPedidos />}
+      </div>
     </PowerSyncContext.Provider>
   );
 }

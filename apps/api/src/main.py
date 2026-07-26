@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from src.api import apartados, conflictos, inventario, pedidos, productos, ventas
+from src.api import apartados, clientes, conflictos, inventario, pedidos, productos, proveedores, ventas
 from src.api.rutas import router as router_salud
 from src.dominio import ErrorMaquinaEstados
 from src.infraestructura.ledger import ProductoNoEncontrado
@@ -15,6 +15,8 @@ app.include_router(inventario.router)
 app.include_router(pedidos.router)
 app.include_router(apartados.router)
 app.include_router(conflictos.router)
+app.include_router(clientes.router)
+app.include_router(proveedores.router)
 
 
 @app.exception_handler(ErrorMaquinaEstados)

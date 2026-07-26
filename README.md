@@ -58,6 +58,17 @@ también en lo que se sincroniza después.
   cada escritura que sube (`src/sync/conector.ts`) y muestra el rol del
   usuario logueado en el header del POS. RLS sin políticas (bloqueo por
   defecto) queda habilitado en todas las tablas vía migración (`0004`).
+- **Fase 6** — PWA: pantallas de Apartados y Pedidos a proveedor (el
+  dominio y la API existían desde la Fase 2, pero no tenían interfaz). Se
+  agregaron también `/clientes` y `/proveedores` (no existían) con alta
+  rápida integrada al flujo — buscas por nombre en la lista local y, si no
+  existe, lo das de alta ahí mismo sin salir del formulario. La app ahora
+  tiene navegación por pestañas (Vender / Apartados / Pedidos) en un
+  encabezado compartido (`componentes/EncabezadoApp.tsx`). Crear un
+  apartado/pedido sigue el mismo patrón local-first que el checkout
+  (escribe en SQLite, PowerSync sube solo); liquidar/cancelar un apartado y
+  confirmar la llegada de un pedido solo actualizan el estado localmente —
+  el movimiento de inventario lo genera el servidor y llega por sync.
 
 ### Pendientes de refinamiento (Fase 4)
 
@@ -78,6 +89,25 @@ Además, ya conocido y diferido a propósito (no es de esta fase):
 
 - Falta crear la cuenta real de Supabase/PowerSync para probar el
   sync offline de punta a punta — ver `docs/despliegue.md`.
+
+### Límites conocidos (Fase 6)
+
+- **Confirmar llegada de un pedido siempre es por la cantidad completa** —
+  el dominio sí soporta llegadas parciales (`cantidadRecibida`), pero la UI
+  no tiene un campo para eso todavía: la escritura local solo puede hacer
+  un `UPDATE` de `estado` (lo único que un `PATCH` de PowerSync puede
+  llevar), y `pedidos_proveedor` no tiene una columna para guardar una
+  cantidad parcial antes de subir el cambio. Se puede agregar más adelante
+  si hace falta, con una columna nueva para eso.
+- **Reintentos de liquidar/cancelar/confirmar-llegada no son perfectamente
+  idempotentes** — mismo motivo: un `PATCH` no lleva un id de operación
+  para des-duplicar contra el reintento. Si la respuesta se pierde después
+  de que el servidor ya aplicó el cambio, puede quedar un conflicto
+  pendiente registrado aunque la acción sí haya funcionado.
+- **Sin tests de componentes React** para `PantallaApartados`/`PantallaPedidos`
+  y sus formularios — mismo hueco ya anotado para `PantallaPos` en la Fase 4.
+- **"Vencer apartado" no tiene botón** — es una transición pensada para un
+  job programado (Fase 9), no una acción de caja.
 
 Ver [`docs/despliegue.md`](docs/despliegue.md) para instrucciones de cómo
 levantar cada pieza.

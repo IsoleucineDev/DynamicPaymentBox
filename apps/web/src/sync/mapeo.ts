@@ -2,7 +2,17 @@
 // snake_case que Postgres (ver esquema.ts / sync-rules.yaml). Estas
 // funciones las traducen a los tipos camelCase de src/dominio.
 
-import type { MovimientoInventario, Origen, Producto, RolUsuario, TipoMovimiento } from '../dominio/entidades';
+import type {
+  Apartado,
+  EstadoApartado,
+  EstadoPedido,
+  MovimientoInventario,
+  Origen,
+  PedidoProveedor,
+  Producto,
+  RolUsuario,
+  TipoMovimiento,
+} from '../dominio/entidades';
 
 export interface FilaProducto {
   sku: string;
@@ -77,4 +87,80 @@ export function filaAMovimiento(fila: FilaMovimiento): MovimientoInventario {
     ventaId: fila.venta_id,
     precioUnitario: fila.precio_unitario,
   };
+}
+
+export interface FilaApartado {
+  id: string;
+  sku: string;
+  cliente_id: string;
+  cantidad: number;
+  anticipo_pagado: number;
+  monto_total: number;
+  fecha_limite: string;
+  estado: string;
+}
+
+export function filaAApartado(fila: FilaApartado): Apartado {
+  return {
+    id: fila.id,
+    sku: fila.sku,
+    clienteId: fila.cliente_id,
+    cantidad: fila.cantidad,
+    anticipoPagado: fila.anticipo_pagado,
+    montoTotal: fila.monto_total,
+    fechaLimite: fila.fecha_limite,
+    estado: fila.estado as EstadoApartado,
+  };
+}
+
+export interface FilaPedido {
+  id: string;
+  sku: string;
+  proveedor_id: string;
+  cantidad_esperada: number;
+  fecha_estimada_llegada: string | null;
+  estado: string;
+}
+
+export function filaAPedido(fila: FilaPedido): PedidoProveedor {
+  return {
+    id: fila.id,
+    sku: fila.sku,
+    proveedorId: fila.proveedor_id,
+    cantidadEsperada: fila.cantidad_esperada,
+    fechaEstimadaLlegada: fila.fecha_estimada_llegada,
+    estado: fila.estado as EstadoPedido,
+  };
+}
+
+export interface FilaCliente {
+  id: string;
+  nombre: string;
+  telefono: string | null;
+}
+
+export interface Cliente {
+  id: string;
+  nombre: string;
+  telefono: string | null;
+}
+
+export function filaACliente(fila: FilaCliente): Cliente {
+  return { id: fila.id, nombre: fila.nombre, telefono: fila.telefono };
+}
+
+export interface FilaProveedor {
+  id: string;
+  nombre: string;
+  contacto: string | null;
+}
+
+export interface Proveedor {
+  id: string;
+  nombre: string;
+  contacto: string | null;
+}
+
+export function filaAProveedor(fila: FilaProveedor): Proveedor {
+  return { id: fila.id, nombre: fila.nombre, contacto: fila.contacto };
 }

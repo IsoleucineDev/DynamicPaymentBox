@@ -158,3 +158,27 @@ class ApartadoRespuesta(BaseModel):
     monto_total: Decimal
     fecha_limite: date
     estado: EstadoApartado
+
+
+class ClienteCrear(BaseModel):
+    nombre: str
+    telefono: str | None = None
+    id: UUID | None = None
+
+
+class ClienteRespuesta(BaseModel):
+    id: UUID
+    nombre: str
+    telefono: str | None
+
+
+class ProveedorCrear(BaseModel):
+    nombre: str
+    contacto: str | None = None
+    id: UUID | None = None
+
+
+class ProveedorRespuesta(BaseModel):
+    id: UUID
+    nombre: str
+    contacto: str | None

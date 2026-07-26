@@ -3,14 +3,11 @@ import { usePowerSync, useStatus } from '@powersync/react';
 import { useSesion } from '../../roles/SesionContexto';
 import { ErrorMaquinaEstados, crearTicketVenta } from '../../dominio';
 import type { MetodoPago, MovimientoInventario, Producto, SaldoInventario } from '../../dominio/entidades';
-import { useRolActual } from '../../roles/useRolActual';
 import { escribirVentaLocal } from '../../sync/escrituraLocal';
 import { filaAMovimiento, type FilaMovimiento } from '../../sync/mapeo';
 import { Carrito } from './Carrito';
 import type { ArticuloCarrito } from './tipos';
 import { useProductosConSaldo } from './useProductosConSaldo';
-
-const ETIQUETA_ROL: Record<string, string> = { cajero: 'Cajero', jefa: 'Jefa' };
 
 function insigniaSaldo(saldo: SaldoInventario, stockMinimo: number): { texto: string; clase: string } {
   if (saldo.stockDisponible <= 0) {
@@ -29,11 +26,10 @@ function insigniaSaldo(saldo: SaldoInventario, stockMinimo: number): { texto: st
 }
 
 export function PantallaPos() {
-  const { sesion, cerrarSesion } = useSesion();
+  const { sesion } = useSesion();
   const db = usePowerSync();
   const status = useStatus();
   const { productos, cargando } = useProductosConSaldo();
-  const { usuario: usuarioActual } = useRolActual(sesion?.user.id ?? '');
 
   const [busqueda, setBusqueda] = useState('');
   const [carrito, setCarrito] = useState<ArticuloCarrito[]>([]);
@@ -135,30 +131,7 @@ export function PantallaPos() {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-slate-50 dark:bg-slate-900">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-        <div className="flex items-center gap-2">
-          <h1 className="font-semibold text-slate-900 dark:text-slate-50">Sistema de Cobro</h1>
-          <span
-            className={`h-2 w-2 rounded-full ${status.connected ? 'bg-emerald-500' : 'bg-slate-400'}`}
-            title={status.connected ? 'Conectado' : 'Sin conexión — la venta se sincroniza al reconectar'}
-          />
-        </div>
-        <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-          <span className="hidden sm:inline">
-            {sesion?.user.email}
-            {usuarioActual && ` · ${ETIQUETA_ROL[usuarioActual.rol] ?? usuarioActual.rol}`}
-          </span>
-          <button
-            type="button"
-            onClick={() => void cerrarSesion()}
-            className="rounded-md border border-slate-300 px-3 py-1.5 hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-700"
-          >
-            Cerrar sesión
-          </button>
-        </div>
-      </header>
-
+    <>
       {mensajeExito && (
         <div className="bg-emerald-600 px-4 py-2 text-center text-sm font-medium text-white">{mensajeExito}</div>
       )}
@@ -223,6 +196,6 @@ export function PantallaPos() {
           onConfirmar={() => void confirmarVenta()}
         />
       </div>
-    </div>
+    </>
   );
 }

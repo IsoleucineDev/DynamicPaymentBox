@@ -220,6 +220,22 @@ describe('pedidos a proveedor', () => {
       ErrorMaquinaEstados,
     );
   });
+
+  it('respeta pedidoId y movimientoId pre-generados (escritura local optimista)', () => {
+    const pedidoId = 'c0000000-0000-0000-0000-000000000001';
+    const movimientoId = 'd0000000-0000-0000-0000-000000000002';
+    const [movimiento, pedido] = crearPedido({
+      sku: SKU,
+      proveedorId: PROVEEDOR,
+      cantidadEsperada: 5,
+      usuarioId: USUARIO,
+      origen: ORIGEN,
+      pedidoId,
+      movimientoId,
+    });
+    expect(pedido.id).toBe(pedidoId);
+    expect(movimiento.id).toBe(movimientoId);
+  });
 });
 
 describe('apartados', () => {
@@ -314,5 +330,13 @@ describe('apartados', () => {
     expect(() => cancelarApartado(apartadoLiquidado, { usuarioId: USUARIO, origen: ORIGEN })).toThrow(
       ErrorMaquinaEstados,
     );
+  });
+
+  it('respeta apartadoId y movimientoId pre-generados (escritura local optimista)', () => {
+    const apartadoId = 'a0000000-0000-0000-0000-000000000001';
+    const movimientoId = 'b0000000-0000-0000-0000-000000000002';
+    const [movimiento, apartado] = crearApartadoValido(movimientos, { apartadoId, movimientoId });
+    expect(apartado.id).toBe(apartadoId);
+    expect(movimiento.id).toBe(movimientoId);
   });
 });

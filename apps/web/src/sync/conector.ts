@@ -81,16 +81,22 @@ export class Conector implements PowerSyncBackendConnector {
       const apartados = porTabla.get('apartados');
       const pedidos = porTabla.get('pedidos_proveedor');
       const productos = porTabla.get('productos');
+      const clientes = porTabla.get('clientes');
+      const proveedores = porTabla.get('proveedores');
       const movimientos = porTabla.get('movimientos_inventario');
 
       if (ventas) {
         await this.procesarVentas(ventas, movimientos ?? [], token);
       } else if (apartados) {
-        await this.procesarApartados(apartados, token);
+        await this.procesarApartados(apartados, movimientos ?? [], token);
       } else if (pedidos) {
-        await this.procesarPedidos(pedidos, token);
+        await this.procesarPedidos(pedidos, movimientos ?? [], token);
       } else if (productos) {
         await this.procesarProductos(productos, token);
+      } else if (clientes) {
+        await this.procesarClientes(clientes, token);
+      } else if (proveedores) {
+        await this.procesarProveedores(proveedores, token);
       } else if (movimientos) {
         await this.procesarMovimientos(movimientos, token);
       }
@@ -150,7 +156,7 @@ export class Conector implements PowerSyncBackendConnector {
     }
   }
 
-  private async procesarApartados(ops: CrudEntry[], token: string) {
+  private async procesarApartados(ops: CrudEntry[], movimientos: CrudEntry[], token: string) {
     const rutaPorEstado: Record<string, string> = {
       liquidado: 'liquidar',
       cancelado: 'cancelar',
@@ -159,6 +165,13 @@ export class Conector implements PowerSyncBackendConnector {
 
     for (const op of ops) {
       if (op.op === UpdateType.PUT) {
+        // El movimiento RESERVA_APARTADO que acompaña la creación se enlaza
+        // por referencia_id (no venta_id, que es solo de tickets de
+        // mostrador) — se lo mandamos al backend para que reutilice ese id
+        // en vez de generar uno nuevo (ver dominio/maquinaEstados.ts).
+        const movimiento = movimientos.find(
+          (m) => m.op === UpdateType.PUT && m.opData?.referencia_id === op.id,
+        );
         await llamarApi('/apartados', {
           token,
           origen: origenDe(op.opData),
@@ -170,6 +183,7 @@ export class Conector implements PowerSyncBackendConnector {
             anticipo_pagado: Number(op.opData?.anticipo_pagado),
             monto_total: Number(op.opData?.monto_total),
             fecha_limite: op.opData?.fecha_limite ?? null,
+            movimiento_id: movimiento?.id ?? null,
           },
         });
       } else if (op.op === UpdateType.PATCH) {
@@ -181,9 +195,12 @@ export class Conector implements PowerSyncBackendConnector {
     }
   }
 
-  private async procesarPedidos(ops: CrudEntry[], token: string) {
+  private async procesarPedidos(ops: CrudEntry[], movimientos: CrudEntry[], token: string) {
     for (const op of ops) {
       if (op.op === UpdateType.PUT) {
+        const movimiento = movimientos.find(
+          (m) => m.op === UpdateType.PUT && m.opData?.referencia_id === op.id,
+        );
         await llamarApi('/pedidos', {
           token,
           origen: origenDe(op.opData),
@@ -193,6 +210,7 @@ export class Conector implements PowerSyncBackendConnector {
             proveedor_id: op.opData?.proveedor_id,
             cantidad_esperada: Number(op.opData?.cantidad_esperada),
             fecha_estimada_llegada: op.opData?.fecha_estimada_llegada ?? null,
+            movimiento_id: movimiento?.id ?? null,
           },
         });
       } else if (op.op === UpdateType.PATCH && op.opData?.estado === 'recibido') {
@@ -214,6 +232,34 @@ export class Conector implements PowerSyncBackendConnector {
           categoria: op.opData?.categoria ?? null,
           foto_url: op.opData?.foto_url ?? null,
           stock_minimo: Number(op.opData?.stock_minimo ?? 0),
+        },
+      });
+    }
+  }
+
+  private async procesarClientes(ops: CrudEntry[], token: string) {
+    for (const op of ops) {
+      if (op.op !== UpdateType.PUT) continue; // alta rápida, no hay edición de clientes todavía
+      await llamarApi('/clientes', {
+        token,
+        cuerpo: {
+          id: op.id,
+          nombre: op.opData?.nombre,
+          telefono: op.opData?.telefono ?? null,
+        },
+      });
+    }
+  }
+
+  private async procesarProveedores(ops: CrudEntry[], token: string) {
+    for (const op of ops) {
+      if (op.op !== UpdateType.PUT) continue; // alta rápida, no hay edición de proveedores todavía
+      await llamarApi('/proveedores', {
+        token,
+        cuerpo: {
+          id: op.id,
+          nombre: op.opData?.nombre,
+          contacto: op.opData?.contacto ?? null,
         },
       });
     }

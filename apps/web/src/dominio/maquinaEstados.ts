@@ -133,13 +133,15 @@ export function crearPedido(params: {
   usuarioId: string;
   origen: Origen;
   fechaEstimadaLlegada?: string | null;
+  pedidoId?: string;
+  movimientoId?: string;
 }): [MovimientoInventario, PedidoProveedor] {
   const { sku, proveedorId, cantidadEsperada, usuarioId, origen, fechaEstimadaLlegada = null } = params;
   if (cantidadEsperada <= 0) {
     throw new ErrorMaquinaEstados('La cantidad esperada de un pedido debe ser mayor a cero.');
   }
   const pedido: PedidoProveedor = {
-    id: crypto.randomUUID(),
+    id: params.pedidoId ?? crypto.randomUUID(),
     sku,
     proveedorId,
     cantidadEsperada,
@@ -147,6 +149,7 @@ export function crearPedido(params: {
     estado: 'pendiente',
   };
   const movimiento = nuevoMovimiento({
+    id: params.movimientoId,
     sku,
     tipoMovimiento: 'COMPRA',
     cantidad: cantidadEsperada,
@@ -212,6 +215,8 @@ export function crearApartado(
     origen: Origen;
     fechaActual?: string;
     fechaLimite?: string | null;
+    apartadoId?: string;
+    movimientoId?: string;
   },
 ): [MovimientoInventario, Apartado] {
   const { sku, clienteId, cantidad, anticipoPagado, montoTotal, usuarioId, origen } = params;
@@ -245,7 +250,7 @@ export function crearApartado(
   }
 
   const apartado: Apartado = {
-    id: crypto.randomUUID(),
+    id: params.apartadoId ?? crypto.randomUUID(),
     sku,
     clienteId,
     cantidad,
@@ -255,6 +260,7 @@ export function crearApartado(
     estado: 'activo',
   };
   const movimiento = nuevoMovimiento({
+    id: params.movimientoId,
     sku,
     tipoMovimiento: 'RESERVA_APARTADO',
     cantidad,
