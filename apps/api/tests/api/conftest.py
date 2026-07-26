@@ -1,5 +1,7 @@
+import time
 import uuid
 
+import jwt
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
@@ -7,6 +9,8 @@ from sqlalchemy.exc import OperationalError
 
 from src.config import configuracion
 from src.main import app
+
+configuracion.supabase_jwt_secret = "clave-de-pruebas-no-usar-en-produccion"
 
 engine = create_engine(configuracion.database_url)
 
@@ -19,6 +23,17 @@ except OperationalError:
         "(cd infra/docker && docker compose up -d) con las migraciones aplicadas.",
         allow_module_level=True,
     )
+
+
+def _generar_token(usuario_id: uuid.UUID, *, exp_segundos: int = 3600, clave: str | None = None) -> str:
+    ahora = int(time.time())
+    payload = {
+        "sub": str(usuario_id),
+        "aud": "authenticated",
+        "iat": ahora,
+        "exp": ahora + exp_segundos,
+    }
+    return jwt.encode(payload, clave or configuracion.supabase_jwt_secret, algorithm="HS256")
 
 
 @pytest.fixture
@@ -38,8 +53,24 @@ def usuario_id():
 
 
 @pytest.fixture
+def usuario_jefa_id():
+    id_ = uuid.uuid4()
+    with engine.begin() as conexion:
+        conexion.execute(
+            text("INSERT INTO usuarios (id, nombre, rol) VALUES (:id, 'Jefa Test', 'jefa')"),
+            {"id": id_},
+        )
+    return id_
+
+
+@pytest.fixture
 def encabezados(usuario_id):
-    return {"X-Usuario-Id": str(usuario_id)}
+    return {"Authorization": f"Bearer {_generar_token(usuario_id)}"}
+
+
+@pytest.fixture
+def encabezados_jefa(usuario_jefa_id):
+    return {"Authorization": f"Bearer {_generar_token(usuario_jefa_id)}"}
 
 
 @pytest.fixture

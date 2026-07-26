@@ -31,11 +31,10 @@ function origenDe(opData: Record<string, unknown> | undefined): 'local' | 'cloud
 // local que "gane" automáticamente (ver decisión de arquitectura de la Fase
 // 3), la segunda escritura que choca se descarta del reintento automático y
 // se registra para que un empleado la resuelva a mano con el cliente.
-const CODIGOS_RECHAZO_PERMANENTE = new Set([400, 404, 409, 422]);
+const CODIGOS_RECHAZO_PERMANENTE = new Set([400, 403, 404, 409, 422]);
 
 export interface CredencialesConector {
   token: string;
-  usuarioId: string;
 }
 
 export type ObtenerCredenciales = () => Promise<CredencialesConector | null>;
@@ -63,7 +62,7 @@ export class Conector implements PowerSyncBackendConnector {
     if (!credenciales) {
       throw new Error('No hay sesión activa: no se pueden subir los cambios pendientes.');
     }
-    const { usuarioId } = credenciales;
+    const { token } = credenciales;
 
     const porTabla = new Map<string, CrudEntry[]>();
     for (const op of transaccion.crud) {
@@ -85,21 +84,21 @@ export class Conector implements PowerSyncBackendConnector {
       const movimientos = porTabla.get('movimientos_inventario');
 
       if (ventas) {
-        await this.procesarVentas(ventas, movimientos ?? [], usuarioId);
+        await this.procesarVentas(ventas, movimientos ?? [], token);
       } else if (apartados) {
-        await this.procesarApartados(apartados, usuarioId);
+        await this.procesarApartados(apartados, token);
       } else if (pedidos) {
-        await this.procesarPedidos(pedidos, usuarioId);
+        await this.procesarPedidos(pedidos, token);
       } else if (productos) {
-        await this.procesarProductos(productos, usuarioId);
+        await this.procesarProductos(productos, token);
       } else if (movimientos) {
-        await this.procesarMovimientos(movimientos, usuarioId);
+        await this.procesarMovimientos(movimientos, token);
       }
 
       await transaccion.complete();
     } catch (error) {
       if (error instanceof ErrorApi && CODIGOS_RECHAZO_PERMANENTE.has(error.status)) {
-        await this.registrarConflicto(transaccion.crud, error, usuarioId);
+        await this.registrarConflicto(transaccion.crud, error, token);
         await transaccion.complete(); // se descarta: reintentarla no cambia nada
         return;
       }
@@ -107,11 +106,11 @@ export class Conector implements PowerSyncBackendConnector {
     }
   }
 
-  private async registrarConflicto(crud: CrudEntry[], error: ErrorApi, usuarioId: string) {
+  private async registrarConflicto(crud: CrudEntry[], error: ErrorApi, token: string) {
     const primera = crud[0];
     try {
       await llamarApi('/conflictos', {
-        usuarioId,
+        token,
         cuerpo: {
           tabla: primera?.table ?? 'desconocida',
           operacion: primera?.op ?? 'desconocida',
@@ -127,7 +126,7 @@ export class Conector implements PowerSyncBackendConnector {
     }
   }
 
-  private async procesarVentas(ops: CrudEntry[], movimientos: CrudEntry[], usuarioId: string) {
+  private async procesarVentas(ops: CrudEntry[], movimientos: CrudEntry[], token: string) {
     for (const op of ops) {
       if (op.op !== UpdateType.PUT) continue; // un ticket ya cerrado no se actualiza
 
@@ -135,7 +134,7 @@ export class Conector implements PowerSyncBackendConnector {
         (m) => m.op === UpdateType.PUT && m.opData?.venta_id === op.id,
       );
       await llamarApi('/ventas', {
-        usuarioId,
+        token,
         origen: origenDe(op.opData),
         cuerpo: {
           id: op.id,
@@ -151,7 +150,7 @@ export class Conector implements PowerSyncBackendConnector {
     }
   }
 
-  private async procesarApartados(ops: CrudEntry[], usuarioId: string) {
+  private async procesarApartados(ops: CrudEntry[], token: string) {
     const rutaPorEstado: Record<string, string> = {
       liquidado: 'liquidar',
       cancelado: 'cancelar',
@@ -161,7 +160,7 @@ export class Conector implements PowerSyncBackendConnector {
     for (const op of ops) {
       if (op.op === UpdateType.PUT) {
         await llamarApi('/apartados', {
-          usuarioId,
+          token,
           origen: origenDe(op.opData),
           cuerpo: {
             id: op.id,
@@ -177,16 +176,16 @@ export class Conector implements PowerSyncBackendConnector {
         const estado = op.opData?.estado;
         const accion = typeof estado === 'string' ? rutaPorEstado[estado] : undefined;
         if (!accion) continue;
-        await llamarApi(`/apartados/${op.id}/${accion}`, { usuarioId });
+        await llamarApi(`/apartados/${op.id}/${accion}`, { token });
       }
     }
   }
 
-  private async procesarPedidos(ops: CrudEntry[], usuarioId: string) {
+  private async procesarPedidos(ops: CrudEntry[], token: string) {
     for (const op of ops) {
       if (op.op === UpdateType.PUT) {
         await llamarApi('/pedidos', {
-          usuarioId,
+          token,
           origen: origenDe(op.opData),
           cuerpo: {
             id: op.id,
@@ -197,16 +196,16 @@ export class Conector implements PowerSyncBackendConnector {
           },
         });
       } else if (op.op === UpdateType.PATCH && op.opData?.estado === 'recibido') {
-        await llamarApi(`/pedidos/${op.id}/confirmar-llegada`, { usuarioId });
+        await llamarApi(`/pedidos/${op.id}/confirmar-llegada`, { token });
       }
     }
   }
 
-  private async procesarProductos(ops: CrudEntry[], usuarioId: string) {
+  private async procesarProductos(ops: CrudEntry[], token: string) {
     for (const op of ops) {
       if (op.op !== UpdateType.PUT) continue; // la actualización de un producto existente llega en Fase 4
       await llamarApi('/productos', {
-        usuarioId,
+        token,
         cuerpo: {
           sku: op.opData?.sku,
           nombre: op.opData?.nombre,
@@ -220,7 +219,7 @@ export class Conector implements PowerSyncBackendConnector {
     }
   }
 
-  private async procesarMovimientos(ops: CrudEntry[], usuarioId: string) {
+  private async procesarMovimientos(ops: CrudEntry[], token: string) {
     // Si movimientos_inventario aparece solo (sin ventas/apartados/pedidos
     // en la misma transacción), lo único que puede ser es un AJUSTE — las
     // VENTA directas siempre vienen dentro de un ticket (procesarVentas), y
@@ -232,7 +231,7 @@ export class Conector implements PowerSyncBackendConnector {
       if (op.opData?.tipo_movimiento !== 'AJUSTE') continue;
 
       await llamarApi('/inventario/ajustes', {
-        usuarioId,
+        token,
         origen: origenDe(op.opData),
         cuerpo: {
           sku: op.opData?.sku,

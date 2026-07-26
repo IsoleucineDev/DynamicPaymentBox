@@ -3,11 +3,14 @@ import { usePowerSync, useStatus } from '@powersync/react';
 import { useSesion } from '../../roles/SesionContexto';
 import { ErrorMaquinaEstados, crearTicketVenta } from '../../dominio';
 import type { MetodoPago, MovimientoInventario, Producto, SaldoInventario } from '../../dominio/entidades';
+import { useRolActual } from '../../roles/useRolActual';
 import { escribirVentaLocal } from '../../sync/escrituraLocal';
 import { filaAMovimiento, type FilaMovimiento } from '../../sync/mapeo';
 import { Carrito } from './Carrito';
 import type { ArticuloCarrito } from './tipos';
 import { useProductosConSaldo } from './useProductosConSaldo';
+
+const ETIQUETA_ROL: Record<string, string> = { cajero: 'Cajero', jefa: 'Jefa' };
 
 function insigniaSaldo(saldo: SaldoInventario, stockMinimo: number): { texto: string; clase: string } {
   if (saldo.stockDisponible <= 0) {
@@ -30,6 +33,7 @@ export function PantallaPos() {
   const db = usePowerSync();
   const status = useStatus();
   const { productos, cargando } = useProductosConSaldo();
+  const { usuario: usuarioActual } = useRolActual(sesion?.user.id ?? '');
 
   const [busqueda, setBusqueda] = useState('');
   const [carrito, setCarrito] = useState<ArticuloCarrito[]>([]);
@@ -141,7 +145,10 @@ export function PantallaPos() {
           />
         </div>
         <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-          <span className="hidden sm:inline">{sesion?.user.email}</span>
+          <span className="hidden sm:inline">
+            {sesion?.user.email}
+            {usuarioActual && ` · ${ETIQUETA_ROL[usuarioActual.rol] ?? usuarioActual.rol}`}
+          </span>
           <button
             type="button"
             onClick={() => void cerrarSesion()}

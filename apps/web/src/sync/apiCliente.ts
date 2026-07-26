@@ -11,7 +11,9 @@ export class ErrorApi extends Error {
 
 interface OpcionesLlamada {
   cuerpo?: unknown;
-  usuarioId: string;
+  // JWT de la sesión de Supabase Auth — el backend lo verifica para saber
+  // quién hace la llamada y con qué rol (ver src/api/dependencias.py).
+  token: string;
   // 'local': esta llamada viene de reenviar algo que se creó sin conexión.
   // 'cloud' (default): llamada interactiva normal, hecha en línea.
   origen?: 'local' | 'cloud';
@@ -22,7 +24,7 @@ export async function llamarApi(ruta: string, opciones: OpcionesLlamada): Promis
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-Usuario-Id': opciones.usuarioId,
+      Authorization: `Bearer ${opciones.token}`,
       'X-Origen': opciones.origen ?? 'local',
     },
     body: JSON.stringify(opciones.cuerpo ?? {}),

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from src.api.dependencias import obtener_origen, obtener_usuario_actual
+from src.api.dependencias import obtener_origen, requerir_jefa
 from src.api.esquemas import AjusteCrear, MovimientoRespuesta
 from src.dominio import Origen, ajustar_inventario
 from src.infraestructura.db import obtener_sesion
@@ -19,7 +19,7 @@ router = APIRouter(tags=["inventario"])
 def crear_ajuste(
     payload: AjusteCrear,
     sesion: Session = Depends(obtener_sesion),
-    usuario_id=Depends(obtener_usuario_actual),
+    usuario_id=Depends(requerir_jefa),
     origen: Origen = Depends(obtener_origen),
 ):
     if payload.movimiento_id:

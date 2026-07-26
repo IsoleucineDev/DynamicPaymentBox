@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from src.api.dependencias import obtener_usuario_actual
+from src.api.dependencias import requerir_jefa
 from src.api.esquemas import ProductoCrear, ProductoRespuesta, SaldoRespuesta
 from src.dominio import Producto
 from src.infraestructura import productos as repo_productos
@@ -32,7 +32,7 @@ def _a_respuesta(producto: Producto, saldo) -> ProductoRespuesta:
 def crear_producto(
     payload: ProductoCrear,
     sesion: Session = Depends(obtener_sesion),
-    usuario_id=Depends(obtener_usuario_actual),
+    usuario_id=Depends(requerir_jefa),
 ) -> ProductoRespuesta:
     if repo_productos.obtener_producto(sesion, payload.sku) is not None:
         raise HTTPException(status_code=409, detail=f"Ya existe un producto con sku '{payload.sku}'.")

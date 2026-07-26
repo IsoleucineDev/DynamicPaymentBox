@@ -18,6 +18,8 @@ export type EstadoPedido = 'pendiente' | 'en_transito' | 'recibido' | 'cancelado
 
 export type MetodoPago = 'efectivo' | 'tarjeta' | 'transferencia';
 
+export type RolUsuario = 'cajero' | 'jefa';
+
 export interface MovimientoInventario {
   readonly id: string;
   readonly sku: string;

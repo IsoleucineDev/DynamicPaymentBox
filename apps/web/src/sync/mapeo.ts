@@ -2,7 +2,7 @@
 // snake_case que Postgres (ver esquema.ts / sync-rules.yaml). Estas
 // funciones las traducen a los tipos camelCase de src/dominio.
 
-import type { MovimientoInventario, Origen, Producto, TipoMovimiento } from '../dominio/entidades';
+import type { MovimientoInventario, Origen, Producto, RolUsuario, TipoMovimiento } from '../dominio/entidades';
 
 export interface FilaProducto {
   sku: string;
@@ -24,6 +24,29 @@ export function filaAProducto(fila: FilaProducto): Producto {
     precio: fila.precio,
     fotoUrl: fila.foto_url,
     stockMinimo: fila.stock_minimo,
+    activo: fila.activo === 1,
+  };
+}
+
+export interface FilaUsuario {
+  id: string;
+  nombre: string;
+  rol: string;
+  activo: number;
+}
+
+export interface UsuarioActual {
+  id: string;
+  nombre: string;
+  rol: RolUsuario;
+  activo: boolean;
+}
+
+export function filaAUsuario(fila: FilaUsuario): UsuarioActual {
+  return {
+    id: fila.id,
+    nombre: fila.nombre,
+    rol: fila.rol as RolUsuario,
     activo: fila.activo === 1,
   };
 }

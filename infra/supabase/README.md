@@ -6,11 +6,23 @@ que actúa como fuente de verdad (Postgres administrado + Auth + Storage).
 Pendiente de la Fase 0 (según lo acordado, se configura junto con el usuario):
 
 1. Crear el proyecto en https://supabase.com.
-2. Copiar `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY` y
-   `SUPABASE_SERVICE_ROLE_KEY` al `.env` de `apps/api` (modo cloud).
+2. Copiar `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+   `SUPABASE_SERVICE_ROLE_KEY` y `SUPABASE_JWT_SECRET` (Project Settings →
+   API → JWT Settings, el "JWT Secret" legacy — mismo valor que ya pide
+   `infra/powersync/README.md` para PowerSync) al `.env` de `apps/api`
+   (modo cloud).
 3. Aplicar las migraciones de `packages/esquema-db` contra ese proyecto
    (mismo esquema que el nodo local).
 4. Crear el bucket de Storage para fotos de producto (se define el nombre
    exacto cuando se implemente el módulo de catálogo).
-5. Configurar las políticas de Row Level Security por rol (cajero / jefa) —
-   esto se hace junto con el módulo de Roles y Permisos, no en la Fase 0.
+
+RLS ya no es un paso manual: la migración 0004 (`packages/esquema-db`)
+habilita Row Level Security sin políticas en todas las tablas de negocio,
+así que `alembic upgrade head` la deja aplicada igual que en local. Eso
+bloquea el acceso directo vía la API REST autogenerada de Supabase
+(PostgREST) con la llave anon/authenticated — no afecta al backend (usa un
+rol con `BYPASSRLS`) ni a PowerSync (replica por WAL lógico). No hay
+políticas por rol porque nada en esta app llama a PostgREST directo con el
+JWT de un usuario: todo pasa por la API de FastAPI o por la replicación de
+PowerSync. Si eso cambia en el futuro (ej. un cliente hablando con
+Supabase directo), ahí sí hace falta escribir políticas granulares.

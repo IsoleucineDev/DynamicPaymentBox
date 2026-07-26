@@ -13,8 +13,8 @@ def _crear_apartado(cliente_api, encabezados, producto, cliente_id, **overrides)
     return cliente_api.post("/apartados", json=payload, headers=encabezados)
 
 
-def test_ciclo_completo_apartado_liquidado(cliente_api, encabezados, producto, cliente_id):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+def test_ciclo_completo_apartado_liquidado(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
 
     respuesta = _crear_apartado(cliente_api, encabezados, producto, cliente_id)
     assert respuesta.status_code == 201
@@ -34,8 +34,8 @@ def test_ciclo_completo_apartado_liquidado(cliente_api, encabezados, producto, c
     assert saldo["stock_disponible"] == 7
 
 
-def test_apartado_anticipo_insuficiente_da_409(cliente_api, encabezados, producto, cliente_id):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+def test_apartado_anticipo_insuficiente_da_409(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     respuesta = _crear_apartado(cliente_api, encabezados, producto, cliente_id, anticipo_pagado="5.00")
     assert respuesta.status_code == 409
 
@@ -45,8 +45,8 @@ def test_apartado_sin_stock_suficiente_da_409(cliente_api, encabezados, producto
     assert respuesta.status_code == 409
 
 
-def test_cancelar_apartado_regresa_a_stock(cliente_api, encabezados, producto, cliente_id):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+def test_cancelar_apartado_regresa_a_stock(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     apartado = _crear_apartado(cliente_api, encabezados, producto, cliente_id).json()
 
     respuesta = cliente_api.post(f"/apartados/{apartado['id']}/cancelar", headers=encabezados)
@@ -58,8 +58,8 @@ def test_cancelar_apartado_regresa_a_stock(cliente_api, encabezados, producto, c
     assert saldo["apartado"] == 0
 
 
-def test_vencer_apartado_regresa_a_stock(cliente_api, encabezados, producto, cliente_id):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+def test_vencer_apartado_regresa_a_stock(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     apartado = _crear_apartado(cliente_api, encabezados, producto, cliente_id).json()
 
     respuesta = cliente_api.post(f"/apartados/{apartado['id']}/vencer", headers=encabezados)
@@ -67,8 +67,8 @@ def test_vencer_apartado_regresa_a_stock(cliente_api, encabezados, producto, cli
     assert respuesta.json()["estado"] == "vencido"
 
 
-def test_liquidar_apartado_ya_liquidado_da_409(cliente_api, encabezados, producto, cliente_id):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+def test_liquidar_apartado_ya_liquidado_da_409(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     apartado = _crear_apartado(cliente_api, encabezados, producto, cliente_id).json()
     cliente_api.post(f"/apartados/{apartado['id']}/liquidar", headers=encabezados)
 
@@ -81,8 +81,8 @@ def test_liquidar_apartado_inexistente_da_404(cliente_api, encabezados):
     assert respuesta.status_code == 404
 
 
-def test_listar_apartados_filtra_por_estado(cliente_api, encabezados, producto, cliente_id):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+def test_listar_apartados_filtra_por_estado(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     _crear_apartado(cliente_api, encabezados, producto, cliente_id)
 
     respuesta = cliente_api.get("/apartados", params={"estado": "activo"})
@@ -90,8 +90,8 @@ def test_listar_apartados_filtra_por_estado(cliente_api, encabezados, producto, 
     assert all(a["estado"] == "activo" for a in respuesta.json())
 
 
-def test_crear_apartado_respeta_id_del_cliente(cliente_api, encabezados, producto, cliente_id):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+def test_crear_apartado_respeta_id_del_cliente(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     apartado_id = str(uuid.uuid4())
 
     respuesta = _crear_apartado(cliente_api, encabezados, producto, cliente_id, id=apartado_id)
@@ -99,10 +99,10 @@ def test_crear_apartado_respeta_id_del_cliente(cliente_api, encabezados, product
     assert respuesta.json()["id"] == apartado_id
 
 
-def test_crear_apartado_con_id_repetido_es_idempotente(cliente_api, encabezados, producto, cliente_id):
+def test_crear_apartado_con_id_repetido_es_idempotente(cliente_api, encabezados, encabezados_jefa, producto, cliente_id):
     """Como con las ventas: reenviar el mismo id (por un reintento del
     conector) no debe crear un segundo apartado ni descontar el stock dos veces."""
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     apartado_id = str(uuid.uuid4())
 
     primera = _crear_apartado(cliente_api, encabezados, producto, cliente_id, id=apartado_id)
@@ -118,9 +118,9 @@ def test_crear_apartado_con_id_repetido_es_idempotente(cliente_api, encabezados,
 
 
 def test_liquidar_apartado_con_movimiento_id_repetido_es_idempotente(
-    cliente_api, encabezados, producto, cliente_id
+    cliente_api, encabezados, encabezados_jefa, producto, cliente_id
 ):
-    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados)
+    cliente_api.post("/inventario/ajustes", json={"sku": producto, "cantidad": 10}, headers=encabezados_jefa)
     apartado = _crear_apartado(cliente_api, encabezados, producto, cliente_id).json()
     movimiento_id = str(uuid.uuid4())
 
