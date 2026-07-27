@@ -50,8 +50,9 @@ también en lo que se sincroniza después.
   método de pago en una sola venta. El checkout escribe directo en la SQLite
   local — PowerSync sube el ticket solo, sin que la UI llame a la API.
 - **Fase 5** — Roles y Permisos: la API ya verifica de verdad el JWT que
-  emite Supabase Auth (`Authorization: Bearer <token>`, HS256 con el JWT
-  Secret del proyecto) en vez de confiar en un header sin firmar. Crear
+  emite Supabase Auth (`Authorization: Bearer <token>`, firma asimétrica
+  ES256 contra el JWKS del proyecto — ver `src/api/dependencias.py`) en
+  vez de confiar en un header sin firmar. Crear
   productos, hacer ajustes manuales de inventario y resolver conflictos de
   sync quedan restringidos al rol `jefa`; vender, apartar y hacer pedidos
   siguen abiertos a cualquier usuario activo. La PWA manda ese token en
@@ -97,6 +98,14 @@ también en lo que se sincroniza después.
   atribuyen a un usuario "Sistema" con UUID fijo, sembrado automáticamente
   por la migración `0006` (sin paso manual, a diferencia de las cuentas de
   Supabase/PowerSync).
+- **Fase 10** — módulo de Tareas: la jefa asigna pendientes (operativos o
+  de inventario, opcionalmente ligados a un producto) a un empleado con
+  fecha límite; cada quien ve y completa las suyas, la jefa además tiene
+  un toggle para ver las de todo el equipo. Crear/asignar es jefa-only
+  (`POST /tareas`, igual que productos/ajustes/conflictos desde la Fase
+  5); completar está abierto a cualquier activo. La tabla `tareas` y su
+  Sync Stream ya existían desde la Fase 0/3 sin nada construido encima —
+  esta fase es puramente backend + UI nuevos, sin migración.
 
 ### Pendientes / límites conocidos
 
@@ -120,3 +129,4 @@ también en lo que se sincroniza después.
 
 Ver [`docs/despliegue.md`](docs/despliegue.md) para instrucciones de cómo
 levantar cada pieza.
+# DynamicPaymentBox
