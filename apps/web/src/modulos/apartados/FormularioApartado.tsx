@@ -213,8 +213,14 @@ export function FormularioApartado({ onCancelar, onCreado }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">Cantidad</label>
+          <label
+            htmlFor="apartado-cantidad"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            Cantidad
+          </label>
           <input
+            id="apartado-cantidad"
             type="number"
             min={1}
             value={cantidad}
@@ -224,10 +230,14 @@ export function FormularioApartado({ onCancelar, onCreado }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label
+            htmlFor="apartado-anticipo"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
             Anticipo pagado
           </label>
           <input
+            id="apartado-anticipo"
             type="number"
             min={0}
             step="0.01"
@@ -243,10 +253,14 @@ export function FormularioApartado({ onCancelar, onCreado }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label
+            htmlFor="apartado-fecha-limite"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
             Fecha límite (opcional)
           </label>
           <input
+            id="apartado-fecha-limite"
             type="date"
             value={fechaLimite}
             onChange={(e) => setFechaLimite(e.target.value)}

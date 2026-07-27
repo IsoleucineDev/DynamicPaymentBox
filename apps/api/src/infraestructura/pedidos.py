@@ -14,6 +14,7 @@ def _fila_a_pedido(fila) -> PedidoProveedor:
         cantidad_esperada=fila["cantidad_esperada"],
         fecha_estimada_llegada=fila["fecha_estimada_llegada"],
         estado=EstadoPedido(fila["estado"]),
+        cantidad_recibida=fila["cantidad_recibida"],
     )
 
 
@@ -46,10 +47,18 @@ def obtener_pedido(sesion: Session, pedido_id: UUID, *, bloquear: bool = False) 
     return _fila_a_pedido(fila) if fila else None
 
 
-def actualizar_estado_pedido(sesion: Session, pedido_id: UUID, nuevo_estado: EstadoPedido) -> None:
+def actualizar_estado_pedido(
+    sesion: Session,
+    pedido_id: UUID,
+    nuevo_estado: EstadoPedido,
+    cantidad_recibida: int | None = None,
+) -> None:
     sesion.execute(
-        text("UPDATE pedidos_proveedor SET estado = :estado WHERE id = :id"),
-        {"estado": nuevo_estado.value, "id": pedido_id},
+        text(
+            "UPDATE pedidos_proveedor SET estado = :estado, cantidad_recibida = :cantidad_recibida "
+            "WHERE id = :id"
+        ),
+        {"estado": nuevo_estado.value, "cantidad_recibida": cantidad_recibida, "id": pedido_id},
     )
 
 

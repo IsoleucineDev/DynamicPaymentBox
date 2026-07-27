@@ -72,7 +72,9 @@ def confirmar_llegada_endpoint(
         movimiento_id=payload.movimiento_id,
     )
     insertar_movimiento(sesion, movimiento)
-    repo_pedidos.actualizar_estado_pedido(sesion, pedido.id, pedido_actualizado.estado)
+    repo_pedidos.actualizar_estado_pedido(
+        sesion, pedido.id, pedido_actualizado.estado, pedido_actualizado.cantidad_recibida
+    )
     return pedido_actualizado
 
 

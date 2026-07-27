@@ -77,43 +77,35 @@ también en lo que se sincroniza después.
   la pestaña activa a "Vender" cada vez que cambia el usuario logueado, para
   que un cajero que entra después de la jefa en el mismo dispositivo no
   herede una pantalla que no le corresponde.
+- **Fase 8** — Refinamientos acumulados de las Fases 4 y 6: cálculo de
+  cambio para pagos en efectivo (`Carrito.tsx`), recibo imprimible tras
+  cobrar (`ReciboVenta.tsx`, con estilos `@media print` dedicados en
+  `index.css`), tests de componentes React con Testing Library + jsdom
+  (`Carrito`, `PantallaPos`, `FormularioApartado`/`PantallaApartados`,
+  `FormularioPedido`/`PantallaPedidos`), y llegada parcial de pedidos
+  (nueva columna `cantidad_recibida` en `pedidos_proveedor`, migración
+  `0005`). Escribir estos tests encontró y corrigió dos bugs reales de
+  accesibilidad preexistentes: varias etiquetas de formulario no estaban
+  asociadas a su input (`htmlFor`/`id`) en `Carrito.tsx`,
+  `FormularioApartado.tsx` y `FormularioPedido.tsx`.
 
-### Pendientes de refinamiento (Fase 4)
+### Pendientes / límites conocidos
 
-No bloquean el uso normal del POS, pero quedan anotados para retomarlos más
-adelante:
-
-- Sin tests de los componentes React del POS (`PantallaPos.tsx`,
-  `Carrito.tsx`) — los tests actuales del frontend cubren solo el dominio
-  puro (`maquinaEstados`, `saldos`), no la UI en sí.
 - Sin verificación manual en un navegador real (bloqueado por falta de
   herramienta en el entorno de desarrollo al momento de escribir esto).
-- Sin cálculo de "recibí $X, cambio $Y" para pagos en efectivo — el cobro
-  siempre es por el monto exacto del ticket.
-- Sin vista de recibo/ticket imprimible tras cobrar (solo un mensaje de
-  confirmación en pantalla).
-
-Además, ya conocido y diferido a propósito (no es de esta fase):
-
 - Falta crear la cuenta real de Supabase/PowerSync para probar el
   sync offline de punta a punta — ver `docs/despliegue.md`.
-
-### Límites conocidos (Fase 6)
-
-- **Confirmar llegada de un pedido siempre es por la cantidad completa** —
-  el dominio sí soporta llegadas parciales (`cantidadRecibida`), pero la UI
-  no tiene un campo para eso todavía: la escritura local solo puede hacer
-  un `UPDATE` de `estado` (lo único que un `PATCH` de PowerSync puede
-  llevar), y `pedidos_proveedor` no tiene una columna para guardar una
-  cantidad parcial antes de subir el cambio. Se puede agregar más adelante
-  si hace falta, con una columna nueva para eso.
+- **Confirmar la llegada de un pedido con menos cantidad de la esperada
+  cierra el pedido igual** — no existe un estado "parcialmente recibido"
+  (comportamiento del dominio desde la Fase 2). La UI lo permite pero avisa
+  con un mensaje visible cuando la cantidad ingresada es menor a la
+  esperada.
 - **Reintentos de liquidar/cancelar/confirmar-llegada no son perfectamente
-  idempotentes** — mismo motivo: un `PATCH` no lleva un id de operación
-  para des-duplicar contra el reintento. Si la respuesta se pierde después
-  de que el servidor ya aplicó el cambio, puede quedar un conflicto
-  pendiente registrado aunque la acción sí haya funcionado.
-- **Sin tests de componentes React** para `PantallaApartados`/`PantallaPedidos`
-  y sus formularios — mismo hueco ya anotado para `PantallaPos` en la Fase 4.
+  idempotentes** — un `PATCH` de PowerSync solo lleva las columnas que
+  cambiaron, no un id de operación para des-duplicar contra el reintento.
+  Si la respuesta se pierde después de que el servidor ya aplicó el
+  cambio, puede quedar un conflicto pendiente registrado aunque la acción
+  sí haya funcionado.
 - **"Vencer apartado" no tiene botón** — es una transición pensada para un
   job programado (Fase 9), no una acción de caja.
 

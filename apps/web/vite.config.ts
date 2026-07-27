@@ -1,4 +1,5 @@
-import { defineConfig, type PluginOption } from 'vite'
+import type { PluginOption } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 // Las declaraciones de tipos de este paquete no coinciden con su export real
@@ -52,5 +53,12 @@ export default defineConfig({
     // No pre-empaquetar estos: traen web workers y archivos WASM.
     // https://github.com/vitejs/vite/issues/11672#issuecomment-1415820673
     exclude: ['@journeyapps/wa-sqlite', '@powersync/web'],
+  },
+  test: {
+    // Los tests de dominio (maquinaEstados, saldos) no necesitan DOM, pero
+    // los de componentes sí — jsdom para todos es más simple que separar
+    // por entorno y el costo extra es insignificante para este volumen.
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
   },
 })

@@ -201,10 +201,14 @@ export function FormularioPedido({ onCancelar, onCreado }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label
+            htmlFor="pedido-cantidad-esperada"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
             Cantidad esperada
           </label>
           <input
+            id="pedido-cantidad-esperada"
             type="number"
             min={1}
             value={cantidadEsperada}
@@ -214,10 +218,14 @@ export function FormularioPedido({ onCancelar, onCreado }: Props) {
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300">
+          <label
+            htmlFor="pedido-fecha-estimada"
+            className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
             Fecha estimada de llegada (opcional)
           </label>
           <input
+            id="pedido-fecha-estimada"
             type="date"
             value={fechaEstimadaLlegada}
             onChange={(e) => setFechaEstimadaLlegada(e.target.value)}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { usePowerSync } from '@powersync/react';
+import type { PedidoProveedor } from '../../dominio/entidades';
 import { confirmarLlegadaPedidoLocal } from '../../sync/escrituraLocal';
 import { useProductosConSaldo } from '../pos/useProductosConSaldo';
 import { FormularioPedido } from './FormularioPedido';
@@ -20,6 +21,7 @@ export function PantallaPedidos() {
   const { proveedores } = useProveedores();
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [verTodos, setVerTodos] = useState(false);
+  const [cantidadesRecibidas, setCantidadesRecibidas] = useState<Record<string, number>>({});
 
   const visibles = verTodos
     ? pedidos
@@ -32,8 +34,12 @@ export function PantallaPedidos() {
     return proveedores.find((p) => p.id === proveedorId)?.nombre ?? 'Proveedor';
   }
 
-  async function confirmarLlegada(id: string) {
-    await confirmarLlegadaPedidoLocal(db, id);
+  function cantidadRecibidaPara(pedido: PedidoProveedor): number {
+    return cantidadesRecibidas[pedido.id] ?? pedido.cantidadEsperada;
+  }
+
+  async function confirmarLlegada(pedido: PedidoProveedor) {
+    await confirmarLlegadaPedidoLocal(db, pedido.id, cantidadRecibidaPara(pedido));
   }
 
   return (
@@ -83,13 +89,39 @@ export function PantallaPedidos() {
                 </p>
               </div>
               {(pedido.estado === 'pendiente' || pedido.estado === 'en_transito') && (
-                <button
-                  type="button"
-                  onClick={() => void confirmarLlegada(pedido.id)}
-                  className="shrink-0 rounded-md bg-confirmar px-3 py-1.5 text-sm text-white"
-                >
-                  Confirmar llegada
-                </button>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <div className="flex items-center gap-2">
+                    <label htmlFor={`recibido-${pedido.id}`} className="sr-only">
+                      Cantidad recibida
+                    </label>
+                    <input
+                      id={`recibido-${pedido.id}`}
+                      type="number"
+                      min={1}
+                      value={cantidadRecibidaPara(pedido)}
+                      onChange={(e) =>
+                        setCantidadesRecibidas((actual) => ({
+                          ...actual,
+                          [pedido.id]: Number(e.target.value),
+                        }))
+                      }
+                      className="w-16 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-50"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => void confirmarLlegada(pedido)}
+                      className="rounded-md bg-confirmar px-3 py-1.5 text-sm text-white"
+                    >
+                      Confirmar llegada
+                    </button>
+                  </div>
+                  {cantidadRecibidaPara(pedido) < pedido.cantidadEsperada && (
+                    <p className="max-w-56 text-right text-xs text-amber-600 dark:text-amber-400">
+                      El pedido se cerrará como recibido aunque falte mercancía — el resto no queda
+                      pendiente.
+                    </p>
+                  )}
+                </div>
               )}
             </li>
           ))}

@@ -214,7 +214,13 @@ export class Conector implements PowerSyncBackendConnector {
           },
         });
       } else if (op.op === UpdateType.PATCH && op.opData?.estado === 'recibido') {
-        await llamarApi(`/pedidos/${op.id}/confirmar-llegada`, { token });
+        const cantidadRecibida = op.opData?.cantidad_recibida;
+        await llamarApi(`/pedidos/${op.id}/confirmar-llegada`, {
+          token,
+          cuerpo: {
+            cantidad_recibida: cantidadRecibida != null ? Number(cantidadRecibida) : null,
+          },
+        });
       }
     }
   }

@@ -11,9 +11,11 @@ interface Props {
   items: ArticuloCarrito[];
   metodoPago: MetodoPago;
   total: number;
+  montoRecibido: number | null;
   error: string | null;
   procesando: boolean;
   onCambiarMetodoPago: (metodo: MetodoPago) => void;
+  onCambiarMontoRecibido: (monto: number | null) => void;
   onCambiarCantidad: (sku: string, cantidad: number) => void;
   onQuitar: (sku: string) => void;
   onConfirmar: () => void;
@@ -23,13 +25,17 @@ export function Carrito({
   items,
   metodoPago,
   total,
+  montoRecibido,
   error,
   procesando,
   onCambiarMetodoPago,
+  onCambiarMontoRecibido,
   onCambiarCantidad,
   onQuitar,
   onConfirmar,
 }: Props) {
+  const faltaEfectivo = metodoPago === 'efectivo' && (montoRecibido ?? 0) < total;
+  const cambio = (montoRecibido ?? 0) - total;
   return (
     <aside className="flex h-full w-full flex-col rounded-lg border border-slate-200 bg-white shadow-sm md:w-96 dark:border-slate-700 dark:bg-slate-800">
       <div className="flex items-center justify-between border-b border-dashed border-slate-300 px-4 py-3 dark:border-slate-600">
@@ -112,12 +118,43 @@ export function Carrito({
           ))}
         </div>
 
+        {metodoPago === 'efectivo' && (
+          <div className="mb-3">
+            <label
+              htmlFor="monto-recibido"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
+            >
+              Recibí $
+            </label>
+            <input
+              id="monto-recibido"
+              type="number"
+              min={0}
+              step="0.01"
+              value={montoRecibido ?? ''}
+              onChange={(evento) =>
+                onCambiarMontoRecibido(evento.target.value === '' ? null : Number(evento.target.value))
+              }
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-slate-900 focus:border-marca focus:outline-none dark:border-slate-600 dark:bg-slate-700 dark:text-slate-50"
+            />
+            {montoRecibido !== null && (
+              <p
+                className={`mt-1 text-sm font-medium tabular-nums ${
+                  faltaEfectivo ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400'
+                }`}
+              >
+                {faltaEfectivo ? `Falta $${Math.abs(cambio).toFixed(2)}` : `Cambio: $${cambio.toFixed(2)}`}
+              </p>
+            )}
+          </div>
+        )}
+
         {error && <p className="mb-2 text-sm text-red-600 dark:text-red-400">{error}</p>}
 
         <button
           type="button"
           onClick={onConfirmar}
-          disabled={items.length === 0 || procesando}
+          disabled={items.length === 0 || procesando || faltaEfectivo}
           className="w-full rounded-md bg-confirmar px-4 py-3 font-semibold text-white transition hover:bg-confirmar-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {procesando ? 'Cobrando…' : `Cobrar $${total.toFixed(2)}`}

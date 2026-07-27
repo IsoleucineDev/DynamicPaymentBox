@@ -17,3 +17,21 @@
 body {
   margin: 0;
 }
+
+/* Al imprimir el recibo (ver ReciboVenta.tsx), se oculta todo lo demás y
+   solo se deja visible ese bloque, ocupando la hoja completa — así no
+   sale el resto de la PWA (header, catálogo, etc.) en el papel. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .recibo-imprimible,
+  .recibo-imprimible * {
+    visibility: visible;
+  }
+  .recibo-imprimible {
+    position: fixed;
+    inset: 0;
+    box-shadow: none;
+  }
+}

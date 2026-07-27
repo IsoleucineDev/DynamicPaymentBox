@@ -73,6 +73,7 @@ const pedidos_proveedor = new Table(
     cantidad_esperada: column.integer,
     fecha_estimada_llegada: column.text,
     estado: column.text,
+    cantidad_recibida: column.integer,
   },
   { indexes: { sku: ['sku'], estado: ['estado'] } },
 );

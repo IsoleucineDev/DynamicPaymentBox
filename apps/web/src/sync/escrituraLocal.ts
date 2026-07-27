@@ -140,9 +140,17 @@ export async function escribirPedidoLocal(
 export async function confirmarLlegadaPedidoLocal(
   db: AbstractPowerSyncDatabase,
   pedidoId: string,
+  cantidadRecibida: number,
   nuevoEstado: EstadoPedido = 'recibido',
 ): Promise<void> {
-  await db.execute('UPDATE pedidos_proveedor SET estado = ? WHERE id = ?', [nuevoEstado, pedidoId]);
+  // cantidad_recibida viaja en la misma fila que estado para que el PATCH
+  // que arma PowerSync la incluya — sin esto se pierde en silencio, mismo
+  // motivo que ya se documentó para movimiento_id en la Fase 6.
+  await db.execute('UPDATE pedidos_proveedor SET estado = ?, cantidad_recibida = ? WHERE id = ?', [
+    nuevoEstado,
+    cantidadRecibida,
+    pedidoId,
+  ]);
 }
 
 export async function crearClienteLocal(db: AbstractPowerSyncDatabase, cliente: Cliente): Promise<void> {

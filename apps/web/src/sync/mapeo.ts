@@ -142,6 +142,7 @@ export interface FilaPedido {
   cantidad_esperada: number;
   fecha_estimada_llegada: string | null;
   estado: string;
+  cantidad_recibida: number | null;
 }
 
 export function filaAPedido(fila: FilaPedido): PedidoProveedor {
@@ -152,6 +153,7 @@ export function filaAPedido(fila: FilaPedido): PedidoProveedor {
     cantidadEsperada: fila.cantidad_esperada,
     fechaEstimadaLlegada: fila.fecha_estimada_llegada,
     estado: fila.estado as EstadoPedido,
+    cantidadRecibida: fila.cantidad_recibida,
   };
 }
 

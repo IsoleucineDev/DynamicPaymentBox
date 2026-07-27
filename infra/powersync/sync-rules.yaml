@@ -52,7 +52,7 @@ streams:
     auto_subscribe: true
     query: >
       SELECT id, sku, proveedor_id, cantidad_esperada,
-             fecha_estimada_llegada, estado
+             fecha_estimada_llegada, estado, cantidad_recibida
       FROM pedidos_proveedor
 
   usuarios:

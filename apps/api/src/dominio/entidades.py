@@ -110,6 +110,7 @@ class PedidoProveedor:
     cantidad_esperada: int
     fecha_estimada_llegada: date | None = None
     estado: EstadoPedido = EstadoPedido.PENDIENTE
+    cantidad_recibida: int | None = None
 
 
 @dataclass(frozen=True)

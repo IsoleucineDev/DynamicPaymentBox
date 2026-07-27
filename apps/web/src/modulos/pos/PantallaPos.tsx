@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { usePowerSync, useStatus } from '@powersync/react';
 import { useSesion } from '../../roles/SesionContexto';
 import { ErrorMaquinaEstados, crearTicketVenta } from '../../dominio';
-import type { MetodoPago, MovimientoInventario, Producto, SaldoInventario } from '../../dominio/entidades';
+import type { MetodoPago, MovimientoInventario, Producto, SaldoInventario, Venta } from '../../dominio/entidades';
 import { escribirVentaLocal } from '../../sync/escrituraLocal';
 import { filaAMovimiento, type FilaMovimiento } from '../../sync/mapeo';
 import { Carrito } from './Carrito';
+import { ReciboVenta } from './ReciboVenta';
 import type { ArticuloCarrito } from './tipos';
 import { useProductosConSaldo } from './useProductosConSaldo';
 
@@ -34,9 +35,17 @@ export function PantallaPos() {
   const [busqueda, setBusqueda] = useState('');
   const [carrito, setCarrito] = useState<ArticuloCarrito[]>([]);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('efectivo');
+  const [montoRecibido, setMontoRecibido] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  const [reciboPendiente, setReciboPendiente] = useState<{ venta: Venta; items: ArticuloCarrito[] } | null>(
+    null,
+  );
   const [procesando, setProcesando] = useState(false);
+
+  function cambiarMetodoPago(metodo: MetodoPago) {
+    setMetodoPago(metodo);
+    setMontoRecibido(null);
+  }
 
   const texto = busqueda.trim().toLowerCase();
   const productosFiltrados = texto
@@ -114,10 +123,10 @@ export function PantallaPos() {
       });
 
       await escribirVentaLocal(db, venta, movimientos);
+      setReciboPendiente({ venta, items: carrito });
       setCarrito([]);
       setMetodoPago('efectivo');
-      setMensajeExito(`Venta registrada — $${venta.montoTotal.toFixed(2)}`);
-      setTimeout(() => setMensajeExito(null), 4000);
+      setMontoRecibido(null);
     } catch (excepcion) {
       if (excepcion instanceof ErrorMaquinaEstados) {
         setError(excepcion.message);
@@ -132,8 +141,12 @@ export function PantallaPos() {
 
   return (
     <>
-      {mensajeExito && (
-        <div className="bg-emerald-600 px-4 py-2 text-center text-sm font-medium text-white">{mensajeExito}</div>
+      {reciboPendiente && (
+        <ReciboVenta
+          venta={reciboPendiente.venta}
+          items={reciboPendiente.items}
+          onCerrar={() => setReciboPendiente(null)}
+        />
       )}
 
       <div className="flex flex-1 flex-col gap-4 overflow-hidden p-4 md:flex-row">
@@ -188,9 +201,11 @@ export function PantallaPos() {
           items={carrito}
           metodoPago={metodoPago}
           total={total}
+          montoRecibido={montoRecibido}
           error={error}
           procesando={procesando}
-          onCambiarMetodoPago={setMetodoPago}
+          onCambiarMetodoPago={cambiarMetodoPago}
+          onCambiarMontoRecibido={setMontoRecibido}
           onCambiarCantidad={cambiarCantidad}
           onQuitar={quitarDelCarrito}
           onConfirmar={() => void confirmarVenta()}

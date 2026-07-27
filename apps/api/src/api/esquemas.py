@@ -103,6 +103,7 @@ class PedidoRespuesta(BaseModel):
     cantidad_esperada: int
     fecha_estimada_llegada: date | None
     estado: EstadoPedido
+    cantidad_recibida: int | None = None
 
 
 class ConfirmarLlegadaCrear(BaseModel):

@@ -147,6 +147,7 @@ export function crearPedido(params: {
     cantidadEsperada,
     fechaEstimadaLlegada,
     estado: 'pendiente',
+    cantidadRecibida: null,
   };
   const movimiento = nuevoMovimiento({
     id: params.movimientoId,
@@ -189,7 +190,7 @@ export function confirmarLlegadaPedido(
     origen,
     referenciaId: pedido.id,
   });
-  const pedidoActualizado: PedidoProveedor = { ...pedido, estado: 'recibido' };
+  const pedidoActualizado: PedidoProveedor = { ...pedido, estado: 'recibido', cantidadRecibida: cantidad };
   return [movimiento, pedidoActualizado];
 }
 

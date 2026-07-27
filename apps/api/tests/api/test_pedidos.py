@@ -38,7 +38,12 @@ def test_llegada_parcial_de_pedido(cliente_api, encabezados, producto, proveedor
         headers=encabezados,
     )
     assert respuesta.status_code == 200
-    assert respuesta.json()["estado"] == "recibido"
+    cuerpo = respuesta.json()
+    # Aunque llegó menos de lo esperado, el pedido queda cerrado igual — no
+    # hay un estado intermedio de "parcialmente recibido" (comportamiento ya
+    # existente desde la Fase 2, esto solo confirma que quedó documentado).
+    assert cuerpo["estado"] == "recibido"
+    assert cuerpo["cantidad_recibida"] == 12
 
     saldo = cliente_api.get(f"/productos/{producto}").json()["saldo"]
     assert saldo["en_pedido"] == 8

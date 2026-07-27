@@ -82,6 +82,7 @@ export interface PedidoProveedor {
   readonly cantidadEsperada: number;
   readonly fechaEstimadaLlegada: string | null;
   readonly estado: EstadoPedido;
+  readonly cantidadRecibida: number | null;
 }
 
 export function nuevoMovimiento(params: {

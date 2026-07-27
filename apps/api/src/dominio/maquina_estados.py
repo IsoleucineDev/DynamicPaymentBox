@@ -231,7 +231,7 @@ def confirmar_llegada_pedido(
         origen=origen,
         referencia_id=pedido.id,
     )
-    pedido_actualizado = replace(pedido, estado=EstadoPedido.RECIBIDO)
+    pedido_actualizado = replace(pedido, estado=EstadoPedido.RECIBIDO, cantidad_recibida=cantidad)
     return movimiento, pedido_actualizado
 
 
