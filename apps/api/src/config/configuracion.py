@@ -14,6 +14,12 @@ class Configuracion(BaseSettings):
     supabase_service_role_key: str = ""
     supabase_jwt_secret: str = ""
     puerto: int = 8000
+    # Apagado por default a propósito: local y tests nunca lo prenden, así
+    # el job de vencer apartados (Fase 9) no tiene efectos secundarios en
+    # la suite ni en un arranque normal de desarrollo. En producción se
+    # pone en true — ver docs/despliegue.md.
+    tareas_programadas_activas: bool = False
+    intervalo_horas_vencer_apartados: int = 24
 
 
 configuracion = Configuracion()

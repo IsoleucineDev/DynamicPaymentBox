@@ -88,6 +88,15 @@ también en lo que se sincroniza después.
   accesibilidad preexistentes: varias etiquetas de formulario no estaban
   asociadas a su input (`htmlFor`/`id`) en `Carrito.tsx`,
   `FormularioApartado.tsx` y `FormularioPedido.tsx`.
+- **Fase 9** — job programado que vence apartados con `fecha_limite` pasada
+  (libera el stock reservado), sin que un cajero tenga que hacerlo a mano.
+  Corre dentro del propio proceso de la API (`AsyncIOScheduler`, ver
+  `src/tareas_periodicas.py`), apagado por default
+  (`TAREAS_PROGRAMADAS_ACTIVAS=false`) para no activarse en desarrollo ni
+  en tests — se prende en producción. Los movimientos que genera se
+  atribuyen a un usuario "Sistema" con UUID fijo, sembrado automáticamente
+  por la migración `0006` (sin paso manual, a diferencia de las cuentas de
+  Supabase/PowerSync).
 
 ### Pendientes / límites conocidos
 

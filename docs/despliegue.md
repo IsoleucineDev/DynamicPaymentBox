@@ -69,6 +69,10 @@ npm run dev
    (cuenta, publicación de replicación, Sync Streams).
 4. La PWA usa `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` para Auth y
    `VITE_POWERSYNC_URL` para conectarse al servicio de sync.
+5. Poner `TAREAS_PROGRAMADAS_ACTIVAS=true` en el `.env` de la API — sin
+   esto los apartados vencidos nunca se liberan solos (el job que lo hace
+   corre dentro del propio proceso de la API, apagado por default para no
+   activarse en desarrollo/tests; ver `src/tareas_periodicas.py`).
 
 ## Pruebas
 
