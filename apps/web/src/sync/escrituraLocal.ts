@@ -10,6 +10,7 @@ import type {
   EstadoPedido,
   MovimientoInventario,
   PedidoProveedor,
+  Tarea,
   Venta,
 } from '../dominio/entidades';
 import type { Cliente, Proveedor } from './mapeo';
@@ -169,5 +170,30 @@ export async function crearProveedorLocal(
     proveedor.id,
     proveedor.nombre,
     proveedor.contacto,
+  ]);
+}
+
+export async function crearTareaLocal(db: AbstractPowerSyncDatabase, tarea: Tarea): Promise<void> {
+  await db.execute(
+    `INSERT INTO tareas (id, tipo, descripcion, sku, pedido_id, asignado_a, asignado_por, fecha, completada)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      tarea.id,
+      tarea.tipo,
+      tarea.descripcion,
+      tarea.sku,
+      tarea.pedidoId,
+      tarea.asignadoA,
+      tarea.asignadoPor,
+      tarea.fecha,
+      tarea.completada ? 1 : 0,
+    ],
+  );
+}
+
+export async function completarTareaLocal(db: AbstractPowerSyncDatabase, tareaId: string): Promise<void> {
+  await db.execute('UPDATE tareas SET completada = 1, completada_en = ? WHERE id = ?', [
+    new Date().toISOString(),
+    tareaId,
   ]);
 }

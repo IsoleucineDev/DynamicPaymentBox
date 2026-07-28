@@ -7,10 +7,13 @@ Pendiente de la Fase 0 (según lo acordado, se configura junto con el usuario):
 
 1. Crear el proyecto en https://supabase.com.
 2. Copiar `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
-   `SUPABASE_SERVICE_ROLE_KEY` y `SUPABASE_JWT_SECRET` (Project Settings →
-   API → JWT Settings, el "JWT Secret" legacy — mismo valor que ya pide
-   `infra/powersync/README.md` para PowerSync) al `.env` de `apps/api`
-   (modo cloud).
+   `SUPABASE_SERVICE_ROLE_KEY` y `SUPABASE_JWKS_URL` (Project Settings →
+   API → JWT Settings — normalmente `<SUPABASE_URL>/auth/v1/.well-known/jwks.json`)
+   al `.env` de `apps/api` (modo cloud). Los proyectos nuevos de Supabase
+   firman con llaves asimétricas (ES256) en vez del "JWT Secret" HS256
+   legacy, así que el backend verifica contra el JWKS — ver
+   `src/api/dependencias.py`. PowerSync (`infra/powersync/README.md`) ya
+   detecta esto solo, no necesita configuración extra en ese caso.
 3. Aplicar las migraciones de `packages/esquema-db` contra ese proyecto
    (mismo esquema que el nodo local).
 4. Crear el bucket de Storage para fotos de producto (se define el nombre

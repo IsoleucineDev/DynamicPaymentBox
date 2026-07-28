@@ -12,7 +12,11 @@ class Configuracion(BaseSettings):
     supabase_url: str = ""
     supabase_anon_key: str = ""
     supabase_service_role_key: str = ""
-    supabase_jwt_secret: str = ""
+    # URL del JWKS del proyecto Supabase (Project Settings -> API -> JWT
+    # Settings) — proyectos nuevos firman con llaves asimétricas (ES256) en
+    # vez de un secreto compartido HS256, así que se verifica contra este
+    # endpoint en vez de un "JWT Secret" fijo.
+    supabase_jwks_url: str = ""
     puerto: int = 8000
     # Apagado por default a propósito: local y tests nunca lo prenden, así
     # el job de vencer apartados (Fase 9) no tiene efectos secundarios en

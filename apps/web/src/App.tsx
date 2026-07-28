@@ -7,6 +7,7 @@ import { PantallaApartados } from './modulos/apartados/PantallaApartados';
 import { PantallaPedidos } from './modulos/pedidos-proveedor/PantallaPedidos';
 import { PantallaPos } from './modulos/pos/PantallaPos';
 import { PantallaReportes } from './modulos/reportes/PantallaReportes';
+import { PantallaTareas } from './modulos/tareas/PantallaTareas';
 import { powersync } from './sync/powersync';
 
 function App() {
@@ -40,6 +41,7 @@ function App() {
         {vista === 'pos' && <PantallaPos />}
         {vista === 'apartados' && <PantallaApartados />}
         {vista === 'pedidos' && <PantallaPedidos />}
+        {vista === 'tareas' && <PantallaTareas />}
         {vista === 'reportes' && <PantallaReportes />}
       </div>
     </PowerSyncContext.Provider>

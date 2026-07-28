@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -183,3 +184,26 @@ class ProveedorRespuesta(BaseModel):
     id: UUID
     nombre: str
     contacto: str | None
+
+
+class TareaCrear(BaseModel):
+    tipo: Literal["operativa", "inventario"]
+    descripcion: str
+    sku: str | None = None
+    pedido_id: UUID | None = None
+    asignado_a: UUID
+    fecha: date
+    id: UUID | None = None
+
+
+class TareaRespuesta(BaseModel):
+    id: UUID
+    tipo: str
+    descripcion: str
+    sku: str | None
+    pedido_id: UUID | None
+    asignado_a: UUID
+    asignado_por: UUID
+    fecha: date
+    completada: bool
+    completada_en: datetime | None

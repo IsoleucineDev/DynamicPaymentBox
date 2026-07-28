@@ -1,5 +1,8 @@
 import uuid
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+
 from tests.api.conftest import _generar_token
 
 
@@ -47,7 +50,14 @@ def test_crear_producto_con_usuario_inexistente_da_401(cliente_api, sku):
 
 
 def test_crear_producto_con_token_firma_invalida_da_401(cliente_api, usuario_id, sku):
-    token = _generar_token(usuario_id, clave="otra-clave-distinta-de-al-menos-32-bytes-de-largo")
+    # Firmado con una llave privada distinta a la que el backend espera (la
+    # que quedó fijada como pública en conftest.py) — debe fallar la firma.
+    otra_clave_privada = ec.generate_private_key(ec.SECP256R1()).private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    token = _generar_token(usuario_id, clave_privada=otra_clave_privada)
     respuesta = cliente_api.post(
         "/productos",
         json={"sku": sku, "nombre": "Playera", "precio": "199.90"},

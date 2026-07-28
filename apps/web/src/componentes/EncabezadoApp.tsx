@@ -4,12 +4,13 @@ import { useRolActual } from '../roles/useRolActual';
 
 const ETIQUETA_ROL: Record<string, string> = { cajero: 'Cajero', jefa: 'Jefa' };
 
-export type Vista = 'pos' | 'apartados' | 'pedidos' | 'reportes';
+export type Vista = 'pos' | 'apartados' | 'pedidos' | 'tareas' | 'reportes';
 
 const PESTANAS_BASE: { valor: Vista; etiqueta: string }[] = [
   { valor: 'pos', etiqueta: 'Vender' },
   { valor: 'apartados', etiqueta: 'Apartados' },
   { valor: 'pedidos', etiqueta: 'Pedidos' },
+  { valor: 'tareas', etiqueta: 'Tareas' },
 ];
 
 interface Props {

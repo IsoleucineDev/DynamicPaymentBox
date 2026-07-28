@@ -12,7 +12,9 @@ import type {
   PedidoProveedor,
   Producto,
   RolUsuario,
+  Tarea,
   TipoMovimiento,
+  TipoTarea,
   Venta,
 } from '../dominio/entidades';
 
@@ -187,4 +189,32 @@ export interface Proveedor {
 
 export function filaAProveedor(fila: FilaProveedor): Proveedor {
   return { id: fila.id, nombre: fila.nombre, contacto: fila.contacto };
+}
+
+export interface FilaTarea {
+  id: string;
+  tipo: string;
+  descripcion: string;
+  sku: string | null;
+  pedido_id: string | null;
+  asignado_a: string;
+  asignado_por: string;
+  fecha: string;
+  completada: number;
+  completada_en: string | null;
+}
+
+export function filaATarea(fila: FilaTarea): Tarea {
+  return {
+    id: fila.id,
+    tipo: fila.tipo as TipoTarea,
+    descripcion: fila.descripcion,
+    sku: fila.sku,
+    pedidoId: fila.pedido_id,
+    asignadoA: fila.asignado_a,
+    asignadoPor: fila.asignado_por,
+    fecha: fila.fecha,
+    completada: fila.completada === 1,
+    completadaEn: fila.completada_en,
+  };
 }

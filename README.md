@@ -129,4 +129,3 @@ también en lo que se sincroniza después.
 
 Ver [`docs/despliegue.md`](docs/despliegue.md) para instrucciones de cómo
 levantar cada pieza.
-# DynamicPaymentBox

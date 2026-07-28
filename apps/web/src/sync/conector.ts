@@ -83,6 +83,7 @@ export class Conector implements PowerSyncBackendConnector {
       const productos = porTabla.get('productos');
       const clientes = porTabla.get('clientes');
       const proveedores = porTabla.get('proveedores');
+      const tareas = porTabla.get('tareas');
       const movimientos = porTabla.get('movimientos_inventario');
 
       if (ventas) {
@@ -97,6 +98,8 @@ export class Conector implements PowerSyncBackendConnector {
         await this.procesarClientes(clientes, token);
       } else if (proveedores) {
         await this.procesarProveedores(proveedores, token);
+      } else if (tareas) {
+        await this.procesarTareas(tareas, token);
       } else if (movimientos) {
         await this.procesarMovimientos(movimientos, token);
       }
@@ -268,6 +271,27 @@ export class Conector implements PowerSyncBackendConnector {
           contacto: op.opData?.contacto ?? null,
         },
       });
+    }
+  }
+
+  private async procesarTareas(ops: CrudEntry[], token: string) {
+    for (const op of ops) {
+      if (op.op === UpdateType.PUT) {
+        await llamarApi('/tareas', {
+          token,
+          cuerpo: {
+            id: op.id,
+            tipo: op.opData?.tipo,
+            descripcion: op.opData?.descripcion,
+            sku: op.opData?.sku ?? null,
+            pedido_id: op.opData?.pedido_id ?? null,
+            asignado_a: op.opData?.asignado_a,
+            fecha: op.opData?.fecha,
+          },
+        });
+      } else if (op.op === UpdateType.PATCH && op.opData?.completada === 1) {
+        await llamarApi(`/tareas/${op.id}/completar`, { token });
+      }
     }
   }
 

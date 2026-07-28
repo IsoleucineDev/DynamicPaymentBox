@@ -3,14 +3,32 @@ import uuid
 
 import jwt
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import OperationalError
 
+from src.api import dependencias
 from src.config import configuracion
 from src.main import app
 
-configuracion.supabase_jwt_secret = "clave-de-pruebas-no-usar-en-produccion"
+# Llave de prueba generada localmente — el backend verifica contra el JWKS
+# real de Supabase (ES256, ver dependencias._clave_publica_para), pero los
+# tests no tienen ni necesitan la llave privada real del proyecto. Se
+# reemplaza esa función para que siempre devuelva esta llave pública, sin
+# pegarle a red ni depender de credenciales reales.
+_CLAVE_PRIVADA_PRUEBA = ec.generate_private_key(ec.SECP256R1())
+_CLAVE_PRIVADA_PEM = _CLAVE_PRIVADA_PRUEBA.private_bytes(
+    encoding=serialization.Encoding.PEM,
+    format=serialization.PrivateFormat.PKCS8,
+    encryption_algorithm=serialization.NoEncryption(),
+)
+_CLAVE_PUBLICA_PEM = _CLAVE_PRIVADA_PRUEBA.public_key().public_bytes(
+    encoding=serialization.Encoding.PEM,
+    format=serialization.PublicFormat.SubjectPublicKeyInfo,
+)
+dependencias._clave_publica_para = lambda token: _CLAVE_PUBLICA_PEM
 
 engine = create_engine(configuracion.database_url)
 
@@ -25,7 +43,12 @@ except OperationalError:
     )
 
 
-def _generar_token(usuario_id: uuid.UUID, *, exp_segundos: int = 3600, clave: str | None = None) -> str:
+def _generar_token(
+    usuario_id: uuid.UUID,
+    *,
+    exp_segundos: int = 3600,
+    clave_privada: bytes | None = None,
+) -> str:
     ahora = int(time.time())
     payload = {
         "sub": str(usuario_id),
@@ -33,7 +56,7 @@ def _generar_token(usuario_id: uuid.UUID, *, exp_segundos: int = 3600, clave: st
         "iat": ahora,
         "exp": ahora + exp_segundos,
     }
-    return jwt.encode(payload, clave or configuracion.supabase_jwt_secret, algorithm="HS256")
+    return jwt.encode(payload, clave_privada or _CLAVE_PRIVADA_PEM, algorithm="ES256")
 
 
 @pytest.fixture

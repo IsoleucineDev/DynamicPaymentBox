@@ -6,7 +6,17 @@ from apscheduler.triggers.interval import IntervalTrigger
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from src.api import apartados, clientes, conflictos, inventario, pedidos, productos, proveedores, ventas
+from src.api import (
+    apartados,
+    clientes,
+    conflictos,
+    inventario,
+    pedidos,
+    productos,
+    proveedores,
+    tareas,
+    ventas,
+)
 from src.api.rutas import router as router_salud
 from src.config import configuracion
 from src.dominio import ErrorMaquinaEstados
@@ -46,6 +56,7 @@ app.include_router(apartados.router)
 app.include_router(conflictos.router)
 app.include_router(clientes.router)
 app.include_router(proveedores.router)
+app.include_router(tareas.router)
 
 
 @app.exception_handler(ErrorMaquinaEstados)

@@ -20,6 +20,21 @@ export type MetodoPago = 'efectivo' | 'tarjeta' | 'transferencia';
 
 export type RolUsuario = 'cajero' | 'jefa';
 
+export type TipoTarea = 'operativa' | 'inventario';
+
+export interface Tarea {
+  readonly id: string;
+  readonly tipo: TipoTarea;
+  readonly descripcion: string;
+  readonly sku: string | null;
+  readonly pedidoId: string | null;
+  readonly asignadoA: string;
+  readonly asignadoPor: string;
+  readonly fecha: string;
+  readonly completada: boolean;
+  readonly completadaEn: string | null;
+}
+
 export interface MovimientoInventario {
   readonly id: string;
   readonly sku: string;
