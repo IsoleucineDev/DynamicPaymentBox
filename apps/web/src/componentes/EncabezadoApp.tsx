@@ -29,8 +29,8 @@ export function EncabezadoApp({ vista, onCambiarVista }: Props) {
       : PESTANAS_BASE;
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-      <div className="flex items-center gap-4">
+    <header className="flex flex-col gap-3 border-b border-slate-200 bg-white px-3 py-3 sm:px-4 dark:border-slate-700 dark:bg-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <h1 className="font-semibold text-slate-900 dark:text-slate-50">Sistema de Cobro</h1>
           <span
@@ -38,25 +38,25 @@ export function EncabezadoApp({ vista, onCambiarVista }: Props) {
             title={status.connected ? 'Conectado' : 'Sin conexión — se sincroniza al reconectar'}
           />
         </div>
-        <nav className="flex gap-1">
-          {pestanas.map(({ valor, etiqueta }) => (
-            <button
-              key={valor}
-              type="button"
-              onClick={() => onCambiarVista(valor)}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                vista === valor
-                  ? 'bg-marca text-white'
-                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
-              }`}
-            >
-              {etiqueta}
-            </button>
-          ))}
-        </nav>
       </div>
-      <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-300">
-        <span className="hidden sm:inline">
+      <nav className="flex gap-1 overflow-x-auto pb-1">
+        {pestanas.map(({ valor, etiqueta }) => (
+          <button
+            key={valor}
+            type="button"
+            onClick={() => onCambiarVista(valor)}
+            className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              vista === valor
+                ? 'bg-marca text-white'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'
+            }`}
+          >
+            {etiqueta}
+          </button>
+        ))}
+      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-600 dark:text-slate-300">
+        <span className="truncate">
           {sesion?.user.email}
           {usuarioActual && ` · ${ETIQUETA_ROL[usuarioActual.rol] ?? usuarioActual.rol}`}
         </span>

@@ -38,10 +38,10 @@ export function PantallaApartados() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-slate-900 dark:text-slate-50">Apartados</h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={verTodos} onChange={(e) => setVerTodos(e.target.checked)} />
             Ver todos
@@ -72,7 +72,7 @@ export function PantallaApartados() {
       ) : (
         <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
           {visibles.map((apartado) => (
-            <li key={apartado.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <li key={apartado.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
                   {nombreProducto(apartado.sku)} × {apartado.cantidad}
@@ -83,18 +83,18 @@ export function PantallaApartados() {
                 </p>
               </div>
               {apartado.estado === 'activo' && (
-                <div className="flex shrink-0 gap-2">
+                <div className="flex w-full shrink-0 gap-2 sm:w-auto">
                   <button
                     type="button"
                     onClick={() => void liquidar(apartado.id)}
-                    className="rounded-md bg-confirmar px-3 py-1.5 text-sm text-white"
+                    className="flex-1 rounded-md bg-confirmar px-3 py-1.5 text-sm text-white sm:flex-none"
                   >
                     Liquidar
                   </button>
                   <button
                     type="button"
                     onClick={() => void cancelar(apartado.id)}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 dark:border-slate-600 dark:text-slate-300"
+                    className="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-600 dark:border-slate-600 dark:text-slate-300 sm:flex-none"
                   >
                     Cancelar
                   </button>
