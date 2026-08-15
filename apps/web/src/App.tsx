@@ -36,7 +36,7 @@ function App() {
 
   return (
     <PowerSyncContext.Provider value={powersync}>
-      <div className="flex h-screen flex-col bg-slate-50 dark:bg-slate-900">
+      <div className="flex min-h-dvh flex-col bg-slate-50 dark:bg-slate-900">
         <EncabezadoApp vista={vista} onCambiarVista={setVista} />
         {vista === 'pos' && <PantallaPos />}
         {vista === 'apartados' && <PantallaApartados />}

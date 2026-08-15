@@ -37,10 +37,10 @@ export function PantallaTareas() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-slate-900 dark:text-slate-50">Tareas</h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {esJefa && (
             <label className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
               <input
@@ -77,7 +77,7 @@ export function PantallaTareas() {
       ) : (
         <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
           {visibles.map((tarea) => (
-            <li key={tarea.id} className="flex items-start justify-between gap-3 px-4 py-3">
+            <li key={tarea.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <p
                   className={`text-sm font-medium ${
@@ -98,7 +98,7 @@ export function PantallaTareas() {
                 <button
                   type="button"
                   onClick={() => void completar(tarea.id)}
-                  className="shrink-0 rounded-md bg-confirmar px-3 py-1.5 text-sm text-white"
+                  className="w-full shrink-0 rounded-md bg-confirmar px-3 py-1.5 text-sm text-white sm:w-auto"
                 >
                   Completar
                 </button>

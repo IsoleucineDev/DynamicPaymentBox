@@ -43,10 +43,10 @@ export function PantallaPedidos() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-4">
-      <div className="mb-4 flex items-center justify-between">
+    <div className="flex-1 overflow-y-auto p-3 sm:p-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-semibold text-slate-900 dark:text-slate-50">Pedidos a proveedor</h2>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={verTodos} onChange={(e) => setVerTodos(e.target.checked)} />
             Ver todos
@@ -77,7 +77,7 @@ export function PantallaPedidos() {
       ) : (
         <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800">
           {visibles.map((pedido) => (
-            <li key={pedido.id} className="flex items-center justify-between gap-3 px-4 py-3">
+            <li key={pedido.id} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <p className="text-sm font-medium text-slate-900 dark:text-slate-50">
                   {nombreProducto(pedido.sku)} × {pedido.cantidadEsperada}
@@ -89,8 +89,8 @@ export function PantallaPedidos() {
                 </p>
               </div>
               {(pedido.estado === 'pendiente' || pedido.estado === 'en_transito') && (
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <div className="flex items-center gap-2">
+                <div className="flex shrink-0 flex-col gap-1 sm:items-end">
+                  <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
                     <label htmlFor={`recibido-${pedido.id}`} className="sr-only">
                       Cantidad recibida
                     </label>
@@ -105,12 +105,12 @@ export function PantallaPedidos() {
                           [pedido.id]: Number(e.target.value),
                         }))
                       }
-                      className="w-16 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-50"
+                      className="w-20 rounded-md border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-50 sm:w-16"
                     />
                     <button
                       type="button"
                       onClick={() => void confirmarLlegada(pedido)}
-                      className="rounded-md bg-confirmar px-3 py-1.5 text-sm text-white"
+                      className="flex-1 rounded-md bg-confirmar px-3 py-1.5 text-sm text-white sm:flex-none"
                     >
                       Confirmar llegada
                     </button>

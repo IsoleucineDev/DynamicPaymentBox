@@ -149,7 +149,7 @@ export function PantallaPos() {
         />
       )}
 
-      <div className="flex flex-1 flex-col gap-4 overflow-hidden p-4 md:flex-row">
+      <div className="flex flex-1 flex-col gap-4 overflow-hidden p-3 sm:p-4 md:flex-row">
         <div className="flex flex-1 flex-col gap-3 overflow-hidden">
           <input
             type="search"
@@ -167,7 +167,7 @@ export function PantallaPos() {
                 {texto ? 'No se encontró ningún producto.' : 'No hay productos en el catálogo todavía.'}
               </p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
                 {productosFiltrados.map(({ producto, saldo }) => {
                   const insignia = insigniaSaldo(saldo, producto.stockMinimo);
                   const agotado = saldo.stockDisponible <= 0;

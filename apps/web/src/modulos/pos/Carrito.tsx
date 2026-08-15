@@ -52,14 +52,14 @@ export function Carrito({
           </li>
         )}
         {items.map((item) => (
-          <li key={item.sku} className="flex items-center gap-2 px-4 py-3">
+          <li key={item.sku} className="grid grid-cols-[1fr_auto] gap-2 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-50">{item.nombre}</p>
               <p className="text-xs tabular-nums text-slate-500 dark:text-slate-400">
                 ${item.precio.toFixed(2)} c/u
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="col-span-2 flex items-center gap-1.5 sm:col-span-1 sm:justify-self-end">
               <button
                 type="button"
                 onClick={() => onCambiarCantidad(item.sku, item.cantidad - 1)}
@@ -68,7 +68,7 @@ export function Carrito({
               >
                 −
               </button>
-              <span className="w-6 text-center text-sm tabular-nums text-slate-900 dark:text-slate-50">
+              <span className="w-7 text-center text-sm tabular-nums text-slate-900 dark:text-slate-50">
                 {item.cantidad}
               </span>
               <button
@@ -80,7 +80,7 @@ export function Carrito({
                 +
               </button>
             </div>
-            <p className="w-16 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-50">
+            <p className="w-20 shrink-0 text-right text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-50">
               ${(item.precio * item.cantidad).toFixed(2)}
             </p>
             <button

@@ -129,3 +129,45 @@ también en lo que se sincroniza después.
 
 Ver [`docs/despliegue.md`](docs/despliegue.md) para instrucciones de cómo
 levantar cada pieza.
+
+## PWA responsive (web, Android e iOS)
+
+### Ejecutar localmente
+
+```bash
+cd apps/web
+npm install
+npm run dev
+```
+
+### Build y prueba de PWA
+
+```bash
+cd apps/web
+npm run build
+npm run preview
+```
+
+En `preview` valida que:
+
+- exista `/manifest.webmanifest`,
+- se sirva `sw.js` en producción,
+- y que `/offline.html` aparezca al cortar red y recargar.
+
+### Instalación
+
+- **Android (Chrome):** abrir la app en HTTPS, menú del navegador → **Instalar app**.
+- **iOS (Safari):** abrir la app en HTTPS, botón **Compartir** → **Añadir a pantalla de inicio**.
+
+### Nota de HTTPS para producción
+
+La instalación real de PWA en Android/iOS requiere HTTPS (o `localhost` en desarrollo).
+
+### Checklist rápido de validación
+
+- [ ] Header, tabs, formularios y listas se adaptan en ~320px, tablet y desktop sin overflow horizontal.
+- [ ] Catálogo POS, carrito y acciones de apartados/pedidos/tareas son utilizables en móvil.
+- [ ] `manifest.webmanifest` válido (name, short_name, start_url, display, theme/background, icons).
+- [ ] Service worker registrado solo en build de producción y cacheando shell/estáticos.
+- [ ] Fallback offline funcional (`/offline.html`) al no tener conexión.
+- [ ] Instalación verificada en Android (prompt) y iOS (A2HS en Safari).
